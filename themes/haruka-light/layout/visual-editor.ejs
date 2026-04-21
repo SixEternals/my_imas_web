@@ -1,0 +1,1685 @@
+<main class="visual-editor-shell">
+  <aside class="visual-editor-sidebar">
+    <a class="back-link" href="<%- url_for('/') %>">返回首页</a>
+    <div class="visual-editor-panel">
+      <p class="eyebrow">GrapesJS Studio</p>
+      <h1><%= page.title %></h1>
+      <div class="page-content"><%- page.content %></div>
+    </div>
+
+    <div class="visual-editor-panel">
+      <h2>操作顺序</h2>
+      <ol class="editor-steps">
+        <li>先启动 `npm run timeline:studio`</li>
+        <li>再启动 `npm run server -- --host 0.0.0.0 --port 4000`</li>
+        <li>先选择要编辑的页面</li>
+        <li>从左侧区块拖进画布</li>
+        <li>改完后点击保存可视化内容</li>
+        <li>需要时从版本列表回滚旧版本</li>
+      </ol>
+    </div>
+
+    <div class="visual-editor-panel">
+      <div class="editor-panel-head">
+        <div class="editor-panel-meta">
+          <h2>页面管理</h2>
+          <span class="panel-state" id="page-count">0 个页面</span>
+        </div>
+      </div>
+      <label>
+        <span>当前编辑页面</span>
+        <select id="visual-page-select"></select>
+      </label>
+      <p class="field-help" id="visual-page-help">首页和关于页都可以单独维护自由区块。</p>
+    </div>
+
+    <div class="visual-editor-panel">
+      <div class="editor-panel-head">
+        <div class="editor-panel-meta">
+          <h2>模板预设</h2>
+          <span class="panel-state">一键插入</span>
+        </div>
+      </div>
+      <p class="field-help">这些模板会一次插入多块结构，适合快速搭首页节奏。</p>
+      <label>
+        <span>插入方式</span>
+        <select id="preset-insert-mode">
+          <option value="append">追加到末尾</option>
+          <option value="after" selected>插到当前区块后面</option>
+          <option value="replace">替换当前区块</option>
+        </select>
+      </label>
+      <div class="visual-editor-actions">
+        <button class="text-button" id="preset-opening" type="button">插入开场模板</button>
+        <button class="text-button" id="preset-story" type="button">插入图文节奏模板</button>
+        <button class="text-button" id="preset-quote" type="button">插入引言收束模板</button>
+      </div>
+    </div>
+
+    <div class="visual-editor-panel">
+      <div class="editor-panel-head">
+        <div class="editor-panel-meta">
+          <h2>状态</h2>
+          <span class="panel-state" id="visual-state">已保存</span>
+        </div>
+      </div>
+      <div class="editor-status" id="visual-status">等待连接本地可视化服务</div>
+      <div class="visual-editor-actions">
+        <button class="button button-primary" id="save-visual" type="button">保存可视化内容</button>
+        <button class="button button-secondary" id="reload-visual" type="button">重新读取</button>
+        <button class="button button-secondary" id="rollback-visual" type="button">回滚最近一版</button>
+        <a class="text-button" href="<%- url_for('/') %>" target="_blank" rel="noreferrer">打开首页预览</a>
+      </div>
+    </div>
+
+    <div class="visual-editor-panel">
+      <div class="editor-panel-head">
+        <div class="editor-panel-meta">
+          <h2>版本列表</h2>
+          <span class="panel-state" id="version-count">0 条记录</span>
+        </div>
+      </div>
+      <p class="field-help" id="version-help">这里只显示当前页面最近保存的版本。</p>
+      <div class="visual-version-list" id="visual-version-list"></div>
+    </div>
+
+    <div class="visual-editor-panel">
+      <div class="editor-panel-head">
+        <div class="editor-panel-meta">
+          <h2>区块列表</h2>
+          <span class="panel-state" id="section-count">0 个区块</span>
+        </div>
+      </div>
+      <label>
+        <span>快速定位</span>
+        <input id="section-search" type="text" placeholder="按区块名称或类型筛选">
+      </label>
+      <div class="visual-section-list" id="visual-section-list"></div>
+    </div>
+
+    <div class="visual-editor-panel">
+      <div class="editor-panel-head">
+        <div class="editor-panel-meta">
+          <h2>当前选中区块</h2>
+          <span class="panel-state" id="selected-section-type">未选中</span>
+        </div>
+      </div>
+      <p class="field-help" id="selected-section-help">先在画布中点中一个区块，再进行上传、复制、删除或调整顺序。</p>
+      <label>
+        <span>区块自定义名称</span>
+        <input id="selected-section-label" type="text" placeholder="例如：首页开场 / 第二屏说明">
+      </label>
+      <label class="file-field" id="visual-upload-field" hidden>
+        <span>替换图片区块图片</span>
+        <input id="visual-image-upload" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
+      </label>
+      <div class="visual-editor-actions">
+        <button class="text-button" id="duplicate-section" type="button" disabled>复制当前区块</button>
+        <button class="text-button" id="move-section-up" type="button" disabled>上移当前区块</button>
+        <button class="text-button" id="move-section-down" type="button" disabled>下移当前区块</button>
+        <button class="text-button danger-button" id="delete-section" type="button" disabled>删除当前区块</button>
+      </div>
+      <div class="visual-media-library" id="visual-media-library" hidden>
+        <h3>图片库</h3>
+        <div class="visual-media-grid" id="visual-media-grid"></div>
+      </div>
+    </div>
+  </aside>
+
+  <section class="visual-editor-main">
+    <div class="visual-editor-card">
+      <div id="gjs-editor"></div>
+    </div>
+  </section>
+</main>
+
+<script src="https://unpkg.com/grapesjs"></script>
+<script>
+  (() => {
+    const apiBase = `${window.location.protocol}//${window.location.hostname}:4311`;
+    const statusEl = document.getElementById("visual-status");
+    const stateEl = document.getElementById("visual-state");
+    const pageCountEl = document.getElementById("page-count");
+    const pageSelectEl = document.getElementById("visual-page-select");
+    const pageHelpEl = document.getElementById("visual-page-help");
+    const saveBtn = document.getElementById("save-visual");
+    const reloadBtn = document.getElementById("reload-visual");
+    const rollbackBtn = document.getElementById("rollback-visual");
+    const versionCountEl = document.getElementById("version-count");
+    const versionHelpEl = document.getElementById("version-help");
+    const versionListEl = document.getElementById("visual-version-list");
+    const presetOpeningBtn = document.getElementById("preset-opening");
+    const presetStoryBtn = document.getElementById("preset-story");
+    const presetQuoteBtn = document.getElementById("preset-quote");
+    const presetModeEl = document.getElementById("preset-insert-mode");
+    const sectionCountEl = document.getElementById("section-count");
+    const sectionListEl = document.getElementById("visual-section-list");
+    const sectionSearchEl = document.getElementById("section-search");
+    const selectedTypeEl = document.getElementById("selected-section-type");
+    const selectedHelpEl = document.getElementById("selected-section-help");
+    const selectedLabelEl = document.getElementById("selected-section-label");
+    const uploadFieldEl = document.getElementById("visual-upload-field");
+    const uploadInputEl = document.getElementById("visual-image-upload");
+    const mediaLibraryEl = document.getElementById("visual-media-library");
+    const mediaGridEl = document.getElementById("visual-media-grid");
+    const duplicateBtn = document.getElementById("duplicate-section");
+    const moveUpBtn = document.getElementById("move-section-up");
+    const moveDownBtn = document.getElementById("move-section-down");
+    const deleteBtn = document.getElementById("delete-section");
+    let editor = null;
+    let currentPageId = "home";
+    let lastSavedSnapshot = "";
+    let sectionCounter = 1;
+    let mediaLibrary = [];
+    let pageCatalog = [];
+    let versionItems = [];
+    const collapsedSections = new Set();
+    let draggingSectionId = "";
+
+    const setStatus = (text, kind) => {
+      statusEl.textContent = text;
+      statusEl.dataset.kind = kind || "idle";
+    };
+
+    const setDirty = (dirty) => {
+      stateEl.textContent = dirty ? "未保存" : "已保存";
+      stateEl.dataset.dirty = dirty ? "true" : "false";
+    };
+    const normalizePageId = (value) =>
+      String(value || "home")
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9-]/g, "-")
+        .replace(/-+/g, "-")
+        .replace(/^-|-$/g, "") || "home";
+    const escapeHtml = (value) =>
+      String(value || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    const buildApiUrl = (pathname, pageId = currentPageId) => {
+      const url = new URL(`${apiBase}${pathname}`);
+      if (pageId) {
+        url.searchParams.set("page", normalizePageId(pageId));
+      }
+      return url.toString();
+    };
+    const formatBytes = (value) => {
+      const size = Number(value) || 0;
+      if (size < 1024) return `${size} B`;
+      if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KB`;
+      return `${(size / (1024 * 1024)).toFixed(1)} MB`;
+    };
+    const formatDate = (value) => {
+      if (!value) return "";
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return "";
+      return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+    };
+    const formatDateTime = (value) => {
+      if (!value) return "未保存";
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return "未保存";
+      return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")} ${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+    };
+    const parseMarkup = (markup) => {
+      const parser = new DOMParser();
+      return parser.parseFromString(markup || "", "text/html");
+    };
+    const getPageSummary = (page) => {
+      if (!page) {
+        return "";
+      }
+      const updatedAt = page.updatedAt ? `，上次保存 ${formatDateTime(page.updatedAt)}` : "";
+      return `${page.label} · ${page.path} · ${page.sectionCount || 0} 个区块${updatedAt}`;
+    };
+    const getSectionTypeLabel = (type) => {
+      if (type === "feature-banner") return "开场横幅";
+      if (type === "quote") return "引言区块";
+      if (type === "image-card") return "图片卡片";
+      if (type === "two-columns") return "双栏布局";
+      if (type === "button-row") return "按钮条";
+      if (type === "spacer") return "留白分隔";
+      return type === "text" ? "文本区块" : "未选中";
+    };
+    const getSectionSummary = (section) => {
+      if (!section) {
+        return "";
+      }
+      if (section.label) {
+        return section.label;
+      }
+      if (section.type === "feature-banner") {
+        return section.props.title || "开场模板";
+      }
+      if (section.type === "quote") {
+        return section.props.quote || "引言区块";
+      }
+      if (section.type === "image-card") {
+        return section.props.title || "图片区块";
+      }
+      if (section.type === "two-columns") {
+        return `${section.props.leftTitle || "左侧"} / ${section.props.rightTitle || "右侧"}`;
+      }
+      if (section.type === "button-row") {
+        return section.props.label || "按钮";
+      }
+      if (section.type === "spacer") {
+        return `高度 ${section.props.height || 48}px`;
+      }
+      return section.props.title || "文本区块";
+    };
+
+    const nextSectionId = () => {
+      const id = `section-${String(sectionCounter).padStart(3, "0")}`;
+      sectionCounter += 1;
+      return id;
+    };
+
+    const syncSectionCounter = (sections) => {
+      const numbers = (sections || [])
+        .map((section) => Number(String(section.id || "").replace(/^section-/, "")))
+        .filter((value) => Number.isFinite(value));
+      sectionCounter = (numbers.length ? Math.max(...numbers) : 0) + 1;
+    };
+
+    const createSectionMarkup = (section) => {
+      const props = section && typeof section.props === "object" ? section.props : {};
+      const id = section && section.id ? section.id : nextSectionId();
+      const label = section && section.label ? section.label : "";
+
+      if (section.type === "feature-banner") {
+        return `
+          <section class="vs-block vs-feature-banner" data-section-type="feature-banner" data-section-id="${escapeHtml(id)}" data-section-label="${escapeHtml(label)}">
+            <div class="vs-shell">
+              <p class="vs-kicker">${escapeHtml(props.kicker || "Feature Banner")}</p>
+              <h2>${escapeHtml(props.title || "这里是一个更完整的开场模板")}</h2>
+              <p class="vs-body">${escapeHtml(props.body || "适合放首页开场、阶段引导或某个主视觉说明。")}</p>
+              <a class="vs-button" href="${escapeHtml(props.buttonHref || "#")}">${escapeHtml(props.buttonLabel || "查看详情")}</a>
+            </div>
+          </section>
+        `;
+      }
+
+      if (section.type === "quote") {
+        return `
+          <section class="vs-block vs-quote" data-section-type="quote" data-section-id="${escapeHtml(id)}" data-section-label="${escapeHtml(label)}">
+            <div class="vs-shell">
+              <blockquote>${escapeHtml(props.quote || "把一句最重要的话单独拿出来，会比堆很多说明更有记忆点。")}</blockquote>
+              <p class="vs-quote-author">${escapeHtml(props.author || "署名或补充说明")}</p>
+            </div>
+          </section>
+        `;
+      }
+
+      if (section.type === "image-card") {
+        return `
+          <section class="vs-block vs-image-card" data-section-type="image-card" data-section-id="${escapeHtml(id)}" data-section-label="${escapeHtml(label)}">
+            <div class="vs-shell">
+              <img src="${escapeHtml(props.src || "/uploads/timeline/stage1.jpg")}" alt="${escapeHtml(props.alt || "示例图片")}">
+              <h3>${escapeHtml(props.title || "图片区块标题")}</h3>
+              <p>${escapeHtml(props.body || "可以继续补一段说明。")}</p>
+              <p class="vs-image-caption">${escapeHtml(props.caption || "")}</p>
+            </div>
+          </section>
+        `;
+      }
+
+      if (section.type === "two-columns") {
+        return `
+          <section class="vs-block" data-section-type="two-columns" data-section-id="${escapeHtml(id)}" data-section-label="${escapeHtml(label)}">
+            <div class="vs-shell vs-two-cols">
+              <div class="vs-col">
+                <h3>${escapeHtml(props.leftTitle || "左侧内容")}</h3>
+                <p>${escapeHtml(props.leftBody || "这里写左边。")}</p>
+              </div>
+              <div class="vs-col">
+                <h3>${escapeHtml(props.rightTitle || "右侧内容")}</h3>
+                <p>${escapeHtml(props.rightBody || "这里写右边。")}</p>
+              </div>
+            </div>
+          </section>
+        `;
+      }
+
+      if (section.type === "button-row") {
+        return `
+          <section class="vs-block vs-button-row" data-section-type="button-row" data-section-id="${escapeHtml(id)}" data-section-label="${escapeHtml(label)}">
+            <div class="vs-shell">
+              <a class="vs-button" href="${escapeHtml(props.href || "#timeline")}">${escapeHtml(props.label || "查看时间轴")}</a>
+            </div>
+          </section>
+        `;
+      }
+
+      if (section.type === "spacer") {
+        const height = Number(props.height) || 48;
+        return `
+          <section class="vs-block vs-spacer" data-section-type="spacer" data-section-id="${escapeHtml(id)}" data-section-label="${escapeHtml(label)}" data-height="${height}">
+            <div class="vs-shell">
+              <div class="vs-spacer-space" style="height: ${height}px;"></div>
+            </div>
+          </section>
+        `;
+      }
+
+      return `
+        <section class="vs-block vs-text" data-section-type="text" data-section-id="${escapeHtml(id)}" data-section-label="${escapeHtml(label)}">
+          <div class="vs-shell">
+            <p class="vs-kicker">${escapeHtml(props.kicker || "New Text")}</p>
+            <h2>${escapeHtml(props.title || "这里写新的标题")}</h2>
+            <p class="vs-body">${escapeHtml(props.body || "这里写一段说明，适合放独立介绍、阶段总结或额外说明。")}</p>
+          </div>
+        </section>
+      `;
+    };
+
+    const sectionsToMarkup = (sections) => {
+      return (sections || []).map((section) => createSectionMarkup(section)).join("\n");
+    };
+
+    const extractTextSectionProps = (component) => {
+      const doc = parseMarkup(component.toHTML());
+      return {
+        sectionKicker: doc.querySelector(".vs-kicker")?.textContent.trim() || "",
+        sectionTitle: doc.querySelector("h2")?.textContent.trim() || "",
+        sectionBody: doc.querySelector(".vs-body")?.textContent.trim() || ""
+      };
+    };
+    const extractFeatureBannerProps = (component) => {
+      const doc = parseMarkup(component.toHTML());
+      const link = doc.querySelector("a");
+      return {
+        bannerKicker: doc.querySelector(".vs-kicker")?.textContent.trim() || "",
+        bannerTitle: doc.querySelector("h2")?.textContent.trim() || "",
+        bannerBody: doc.querySelector(".vs-body")?.textContent.trim() || "",
+        bannerButtonLabel: link?.textContent.trim() || "",
+        bannerButtonHref: link?.getAttribute("href") || "#"
+      };
+    };
+    const extractQuoteProps = (component) => {
+      const doc = parseMarkup(component.toHTML());
+      return {
+        quoteText: doc.querySelector("blockquote")?.textContent.trim() || "",
+        quoteAuthor: doc.querySelector(".vs-quote-author")?.textContent.trim() || ""
+      };
+    };
+
+    const extractImageCardProps = (component) => {
+      const doc = parseMarkup(component.toHTML());
+      return {
+        imageSrc: doc.querySelector("img")?.getAttribute("src") || "",
+        imageAlt: doc.querySelector("img")?.getAttribute("alt") || "",
+        imageTitle: doc.querySelector("h3")?.textContent.trim() || "",
+        imageBody: doc.querySelector("p")?.textContent.trim() || "",
+        imageCaption: doc.querySelector(".vs-image-caption")?.textContent.trim() || ""
+      };
+    };
+
+    const extractTwoColumnsProps = (component) => {
+      const doc = parseMarkup(component.toHTML());
+      const cols = Array.from(doc.querySelectorAll(".vs-col"));
+      return {
+        leftTitle: cols[0]?.querySelector("h3")?.textContent.trim() || "",
+        leftBody: cols[0]?.querySelector("p")?.textContent.trim() || "",
+        rightTitle: cols[1]?.querySelector("h3")?.textContent.trim() || "",
+        rightBody: cols[1]?.querySelector("p")?.textContent.trim() || ""
+      };
+    };
+
+    const extractButtonProps = (component) => {
+      const doc = parseMarkup(component.toHTML());
+      const link = doc.querySelector("a");
+      return {
+        buttonLabel: link?.textContent.trim() || "",
+        buttonHref: link?.getAttribute("href") || "#"
+      };
+    };
+
+    const extractSpacerProps = (component) => {
+      const doc = parseMarkup(component.toHTML());
+      const height =
+        Number(doc.querySelector(".vs-spacer-space")?.style.height.replace("px", "")) ||
+        Number(doc.querySelector("section")?.getAttribute("data-height")) ||
+        48;
+      return {
+        spacerHeight: height
+      };
+    };
+
+    const ensureSectionAttributes = (component, type) => {
+      const attrs = component.getAttributes();
+      component.addAttributes({
+        ...attrs,
+        "data-section-type": type,
+        "data-section-id": attrs["data-section-id"] || nextSectionId(),
+        "data-section-label": attrs["data-section-label"] || ""
+      });
+    };
+    const getActiveSectionComponent = (component = editor && editor.getSelected()) => {
+      let current = component || null;
+      while (current) {
+        const attrs = typeof current.getAttributes === "function" ? current.getAttributes() : {};
+        if (attrs && attrs["data-section-type"]) {
+          return current;
+        }
+        current = typeof current.parent === "function" ? current.parent() : null;
+      }
+      return null;
+    };
+    const parseSectionFromComponent = (component) => {
+      const doc = parseMarkup(component.toHTML());
+      const node = doc.body.querySelector("section[data-section-type]");
+      if (!node) {
+        return null;
+      }
+      const type = node.dataset.sectionType || "text";
+      const id = node.dataset.sectionId || nextSectionId();
+
+      if (type === "image-card") {
+        return {
+          id,
+          type,
+          label: node.dataset.sectionLabel || "",
+          props: {
+            src: node.querySelector("img")?.getAttribute("src") || "",
+            alt: node.querySelector("img")?.getAttribute("alt") || "",
+            title: node.querySelector("h3")?.textContent.trim() || "",
+            body: node.querySelector(".vs-shell > p:not(.vs-image-caption)")?.textContent.trim() || "",
+            caption: node.querySelector(".vs-image-caption")?.textContent.trim() || ""
+          }
+        };
+      }
+
+      if (type === "feature-banner") {
+        const link = node.querySelector("a");
+        return {
+          id,
+          type,
+          label: node.dataset.sectionLabel || "",
+          props: {
+            kicker: node.querySelector(".vs-kicker")?.textContent.trim() || "",
+            title: node.querySelector("h2")?.textContent.trim() || "",
+            body: node.querySelector(".vs-body")?.textContent.trim() || "",
+            buttonLabel: link?.textContent.trim() || "",
+            buttonHref: link?.getAttribute("href") || "#"
+          }
+        };
+      }
+
+      if (type === "quote") {
+        return {
+          id,
+          type,
+          label: node.dataset.sectionLabel || "",
+          props: {
+            quote: node.querySelector("blockquote")?.textContent.trim() || "",
+            author: node.querySelector(".vs-quote-author")?.textContent.trim() || ""
+          }
+        };
+      }
+
+      if (type === "two-columns") {
+        const columns = Array.from(node.querySelectorAll(".vs-col"));
+        return {
+          id,
+          type,
+          label: node.dataset.sectionLabel || "",
+          props: {
+            leftTitle: columns[0]?.querySelector("h3")?.textContent.trim() || "",
+            leftBody: columns[0]?.querySelector("p")?.textContent.trim() || "",
+            rightTitle: columns[1]?.querySelector("h3")?.textContent.trim() || "",
+            rightBody: columns[1]?.querySelector("p")?.textContent.trim() || ""
+          }
+        };
+      }
+
+      if (type === "button-row") {
+        const link = node.querySelector("a");
+        return {
+          id,
+          type,
+          label: node.dataset.sectionLabel || "",
+          props: {
+            label: link?.textContent.trim() || "",
+            href: link?.getAttribute("href") || "#"
+          }
+        };
+      }
+
+      if (type === "spacer") {
+        return {
+          id,
+          type,
+          label: node.dataset.sectionLabel || "",
+          props: {
+            height:
+              Number(node.dataset.height) ||
+              Number(node.querySelector(".vs-spacer-space")?.style.height.replace("px", "")) ||
+              48
+          }
+        };
+      }
+
+      return {
+        id,
+        type: "text",
+        label: node.dataset.sectionLabel || "",
+        props: {
+          kicker: node.querySelector(".vs-kicker")?.textContent.trim() || "",
+          title: node.querySelector("h2")?.textContent.trim() || "",
+          body: node.querySelector(".vs-body")?.textContent.trim() || ""
+        }
+      };
+    };
+    const updateSelectedSectionPanel = () => {
+      const section = getActiveSectionComponent();
+      if (!section) {
+        selectedTypeEl.textContent = "未选中";
+        selectedTypeEl.dataset.dirty = "false";
+        selectedHelpEl.textContent = "先在画布中点中一个区块，再进行上传、复制、删除或调整顺序。";
+        selectedLabelEl.value = "";
+        selectedLabelEl.disabled = true;
+        uploadFieldEl.hidden = true;
+        mediaLibraryEl.hidden = true;
+        duplicateBtn.disabled = true;
+        moveUpBtn.disabled = true;
+        moveDownBtn.disabled = true;
+        deleteBtn.disabled = true;
+        return;
+      }
+
+      const attrs = section.getAttributes();
+      const type = attrs["data-section-type"] || "text";
+      const parent = section.parent();
+      const siblings = parent ? parent.components() : null;
+      const index = siblings ? siblings.indexOf(section) : -1;
+
+      selectedTypeEl.textContent = getSectionTypeLabel(type);
+      selectedTypeEl.dataset.dirty = "false";
+      selectedHelpEl.textContent =
+        type === "image-card"
+          ? "当前是图片区块，可以直接上传本地图片替换地址。"
+          : "可以复制、删除当前区块，或调整它在页面中的上下顺序。";
+      selectedLabelEl.disabled = false;
+      selectedLabelEl.value = attrs["data-section-label"] || "";
+      uploadFieldEl.hidden = type !== "image-card";
+      mediaLibraryEl.hidden = type !== "image-card";
+      duplicateBtn.disabled = false;
+      deleteBtn.disabled = false;
+      moveUpBtn.disabled = index <= 0;
+      moveDownBtn.disabled = !siblings || index === -1 || index >= siblings.length - 1;
+    };
+    const renderSectionList = () => {
+      const sections = parseSectionsFromEditor();
+      const active = getActiveSectionComponent();
+      const activeId = active ? active.getAttributes()["data-section-id"] : "";
+      const query = (sectionSearchEl.value || "").trim().toLowerCase();
+
+      sectionCountEl.textContent = `${sections.length} 个区块`;
+      sectionCountEl.dataset.dirty = "false";
+      sectionListEl.innerHTML = "";
+
+      sections.forEach((section, index) => {
+        const summary = getSectionSummary(section);
+        const typeLabel = getSectionTypeLabel(section.type);
+        const haystack = `${summary} ${typeLabel}`.toLowerCase();
+        if (query && !haystack.includes(query)) {
+          return;
+        }
+
+        const collapsed = collapsedSections.has(section.id);
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "visual-section-item";
+        button.draggable = true;
+        button.dataset.sectionId = section.id;
+        if (section.id === activeId) {
+          button.dataset.active = "true";
+        }
+        button.innerHTML = `
+          <div class="visual-section-head">
+            <strong>${index + 1}. ${typeLabel}</strong>
+            <span class="visual-section-toggle">${collapsed ? "展开" : "折叠"}</span>
+          </div>
+          <span>${escapeHtml(summary)}</span>
+          <small ${collapsed ? 'hidden' : ''}>ID: ${escapeHtml(section.id)}</small>
+          <div class="visual-section-actions" ${collapsed ? 'hidden' : ''}>
+            <button class="visual-mini-button" data-action="up" type="button">上移</button>
+            <button class="visual-mini-button" data-action="down" type="button">下移</button>
+            <button class="visual-mini-button" data-action="delete" type="button">删除</button>
+          </div>
+        `;
+        const toggle = button.querySelector(".visual-section-toggle");
+        toggle.addEventListener("click", (event) => {
+          event.stopPropagation();
+          if (collapsedSections.has(section.id)) {
+            collapsedSections.delete(section.id);
+          } else {
+            collapsedSections.add(section.id);
+          }
+          renderSectionList();
+        });
+        button.addEventListener("dragstart", (event) => {
+          draggingSectionId = section.id;
+          button.dataset.dragging = "true";
+          if (event.dataTransfer) {
+            event.dataTransfer.effectAllowed = "move";
+            event.dataTransfer.setData("text/plain", section.id);
+          }
+        });
+        button.addEventListener("dragend", () => {
+          draggingSectionId = "";
+          button.dataset.dragging = "false";
+          sectionListEl.querySelectorAll(".visual-section-item").forEach((itemEl) => {
+            itemEl.dataset.drop = "false";
+          });
+        });
+        button.addEventListener("dragover", (event) => {
+          event.preventDefault();
+          if (!draggingSectionId || draggingSectionId === section.id) {
+            return;
+          }
+          button.dataset.drop = "true";
+        });
+        button.addEventListener("dragleave", () => {
+          button.dataset.drop = "false";
+        });
+        button.addEventListener("drop", (event) => {
+          event.preventDefault();
+          button.dataset.drop = "false";
+          if (!draggingSectionId || draggingSectionId === section.id) {
+            return;
+          }
+          const parent = editor.getWrapper().components();
+          const draggedMatches = editor.getWrapper().find(`[data-section-id="${draggingSectionId}"]`);
+          const targetMatches = editor.getWrapper().find(`[data-section-id="${section.id}"]`);
+          const dragged = draggedMatches.find((component) => getActiveSectionComponent(component) === component);
+          const target = targetMatches.find((component) => getActiveSectionComponent(component) === component);
+          if (!dragged || !target) {
+            return;
+          }
+          const targetIndex = parent.indexOf(target);
+          parent.remove(dragged);
+          parent.add(dragged, { at: targetIndex });
+          editor.select(dragged);
+          renderSectionList();
+          updateSelectedSectionPanel();
+        });
+        button.querySelectorAll(".visual-mini-button").forEach((actionButton) => {
+          actionButton.addEventListener("click", (event) => {
+            event.stopPropagation();
+            const matches = editor.getWrapper().find(`[data-section-id="${section.id}"]`);
+            const match = matches.find((component) => getActiveSectionComponent(component) === component);
+            if (!match) {
+              return;
+            }
+            editor.select(match);
+            const action = actionButton.dataset.action;
+            if (action === "up") {
+              moveSelectedSection("up");
+            } else if (action === "down") {
+              moveSelectedSection("down");
+            } else if (action === "delete") {
+              deleteBtn.click();
+            }
+          });
+        });
+        button.addEventListener("click", () => {
+          const matches = editor.getWrapper().find(`[data-section-id="${section.id}"]`);
+          const match = matches.find((component) => getActiveSectionComponent(component) === component);
+          if (match) {
+            editor.select(match);
+          }
+        });
+        sectionListEl.appendChild(button);
+      });
+    };
+    const renderMediaLibrary = () => {
+      mediaGridEl.innerHTML = "";
+      mediaLibrary.forEach((item) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "visual-media-item";
+        button.innerHTML = `
+          <img src="${item.path}" alt="${escapeHtml(item.name)}">
+          <span>${escapeHtml(item.name)}</span>
+          <small>${formatBytes(item.size)} · ${formatDate(item.updatedAt)}</small>
+        `;
+        button.addEventListener("click", () => {
+          const section = getActiveSectionComponent();
+          if (!section || section.get("type") !== "visual-image-card") {
+            return;
+          }
+          section.set("imageSrc", item.path);
+          if (!section.get("imageAlt")) {
+            section.set("imageAlt", item.name.replace(/\.[^.]+$/, ""));
+          }
+          if (!section.get("imageTitle") || section.get("imageTitle") === "图片区块标题") {
+            section.set("imageTitle", item.name.replace(/\.[^.]+$/, ""));
+          }
+          section.updateFromTraits();
+          editor.select(section);
+          setStatus("已从图片库应用到当前图片区块，记得保存页面内容", "ok");
+        });
+        mediaGridEl.appendChild(button);
+      });
+    };
+    const renderPageOptions = () => {
+      pageCountEl.textContent = `${pageCatalog.length} 个页面`;
+      pageSelectEl.innerHTML = "";
+
+      if (!pageCatalog.length) {
+        const option = document.createElement("option");
+        option.value = "home";
+        option.textContent = "home";
+        pageSelectEl.appendChild(option);
+        pageSelectEl.value = "home";
+        pageHelpEl.textContent = "当前还没读取到页面数据。";
+        return;
+      }
+
+      pageCatalog.forEach((page) => {
+        const option = document.createElement("option");
+        option.value = page.id;
+        option.textContent = `${page.label} (${page.id})`;
+        pageSelectEl.appendChild(option);
+      });
+
+      pageSelectEl.value = currentPageId;
+      const currentPage = pageCatalog.find((page) => page.id === currentPageId) || pageCatalog[0];
+      if (currentPage && currentPage.id !== currentPageId) {
+        currentPageId = currentPage.id;
+        pageSelectEl.value = currentPage.id;
+      }
+      pageHelpEl.textContent = currentPage ? getPageSummary(currentPage) : "当前还没读取到页面数据。";
+    };
+    const renderVersionList = () => {
+      versionCountEl.textContent = `${versionItems.length} 条记录`;
+      versionListEl.innerHTML = "";
+
+      if (!versionItems.length) {
+        const empty = document.createElement("p");
+        empty.className = "field-help";
+        empty.textContent = "当前页面还没有可显示的版本记录。";
+        versionListEl.appendChild(empty);
+        return;
+      }
+
+      versionItems.forEach((item, index) => {
+        const wrapper = document.createElement("div");
+        wrapper.className = "visual-version-item";
+        wrapper.dataset.current = item.isCurrent ? "true" : "false";
+        wrapper.innerHTML = `
+          <div class="visual-version-head">
+            <strong>${item.isCurrent ? "当前版本" : `历史版本 ${index}`}</strong>
+            <span>${escapeHtml(formatDateTime(item.createdAt))}</span>
+          </div>
+          <small>${escapeHtml(item.id)}</small>
+          <span>${item.sectionCount || 0} 个区块</span>
+        `;
+
+        if (!item.isCurrent) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "visual-mini-button";
+          button.textContent = "回滚到这一版";
+          button.addEventListener("click", () => {
+            rollbackToVersion(item.id);
+          });
+          wrapper.appendChild(button);
+        }
+
+        versionListEl.appendChild(wrapper);
+      });
+
+      const currentPage = pageCatalog.find((page) => page.id === currentPageId);
+      versionHelpEl.textContent = currentPage
+        ? `${currentPage.label} 当前保留最近 ${Math.max(0, versionItems.length - 1)} 个历史版本。`
+        : "这里只显示当前页面最近保存的版本。";
+    };
+
+    const registerComponentTypes = () => {
+      const domc = editor.DomComponents;
+
+      domc.addType("visual-text", {
+        isComponent: (el) => el.tagName === "SECTION" && el.getAttribute("data-section-type") === "text",
+        model: {
+          defaults: {
+            traits: [
+              { type: "text", name: "sectionKicker", label: "眉题", changeProp: 1 },
+              { type: "text", name: "sectionTitle", label: "标题", changeProp: 1 },
+              { type: "text", name: "sectionBody", label: "正文", changeProp: 1 }
+            ]
+          },
+          init() {
+            ensureSectionAttributes(this, "text");
+            this.set(extractTextSectionProps(this), { silent: true });
+            this.on("change:sectionKicker change:sectionTitle change:sectionBody", this.updateFromTraits);
+          },
+          updateFromTraits() {
+            this.components(`
+              <div class="vs-shell">
+                <p class="vs-kicker">${escapeHtml(this.get("sectionKicker"))}</p>
+                <h2>${escapeHtml(this.get("sectionTitle"))}</h2>
+                <p class="vs-body">${escapeHtml(this.get("sectionBody"))}</p>
+              </div>
+            `);
+          }
+        }
+      });
+
+      domc.addType("visual-feature-banner", {
+        isComponent: (el) => el.tagName === "SECTION" && el.getAttribute("data-section-type") === "feature-banner",
+        model: {
+          defaults: {
+            traits: [
+              { type: "text", name: "bannerKicker", label: "眉题", changeProp: 1 },
+              { type: "text", name: "bannerTitle", label: "标题", changeProp: 1 },
+              { type: "text", name: "bannerBody", label: "正文", changeProp: 1 },
+              { type: "text", name: "bannerButtonLabel", label: "按钮文字", changeProp: 1 },
+              { type: "text", name: "bannerButtonHref", label: "按钮链接", changeProp: 1 }
+            ]
+          },
+          init() {
+            ensureSectionAttributes(this, "feature-banner");
+            this.set(extractFeatureBannerProps(this), { silent: true });
+            this.on(
+              "change:bannerKicker change:bannerTitle change:bannerBody change:bannerButtonLabel change:bannerButtonHref",
+              this.updateFromTraits
+            );
+          },
+          updateFromTraits() {
+            this.components(`
+              <div class="vs-shell">
+                <p class="vs-kicker">${escapeHtml(this.get("bannerKicker"))}</p>
+                <h2>${escapeHtml(this.get("bannerTitle"))}</h2>
+                <p class="vs-body">${escapeHtml(this.get("bannerBody"))}</p>
+                <a class="vs-button" href="${escapeHtml(this.get("bannerButtonHref"))}">${escapeHtml(this.get("bannerButtonLabel"))}</a>
+              </div>
+            `);
+          }
+        }
+      });
+
+      domc.addType("visual-quote", {
+        isComponent: (el) => el.tagName === "SECTION" && el.getAttribute("data-section-type") === "quote",
+        model: {
+          defaults: {
+            traits: [
+              { type: "text", name: "quoteText", label: "引言", changeProp: 1 },
+              { type: "text", name: "quoteAuthor", label: "署名", changeProp: 1 }
+            ]
+          },
+          init() {
+            ensureSectionAttributes(this, "quote");
+            this.set(extractQuoteProps(this), { silent: true });
+            this.on("change:quoteText change:quoteAuthor", this.updateFromTraits);
+          },
+          updateFromTraits() {
+            this.components(`
+              <div class="vs-shell">
+                <blockquote>${escapeHtml(this.get("quoteText"))}</blockquote>
+                <p class="vs-quote-author">${escapeHtml(this.get("quoteAuthor"))}</p>
+              </div>
+            `);
+          }
+        }
+      });
+
+      domc.addType("visual-image-card", {
+        isComponent: (el) => el.tagName === "SECTION" && el.getAttribute("data-section-type") === "image-card",
+        model: {
+          defaults: {
+            traits: [
+              { type: "text", name: "imageSrc", label: "图片地址", changeProp: 1 },
+              { type: "text", name: "imageAlt", label: "图片 alt", changeProp: 1 },
+              { type: "text", name: "imageTitle", label: "标题", changeProp: 1 },
+              { type: "text", name: "imageBody", label: "说明", changeProp: 1 },
+              { type: "text", name: "imageCaption", label: "图片补充", changeProp: 1 }
+            ]
+          },
+          init() {
+            ensureSectionAttributes(this, "image-card");
+            this.set(extractImageCardProps(this), { silent: true });
+            this.on(
+              "change:imageSrc change:imageAlt change:imageTitle change:imageBody change:imageCaption",
+              this.updateFromTraits
+            );
+          },
+          updateFromTraits() {
+            this.components(`
+              <div class="vs-shell">
+                <img src="${escapeHtml(this.get("imageSrc"))}" alt="${escapeHtml(this.get("imageAlt"))}">
+                <h3>${escapeHtml(this.get("imageTitle"))}</h3>
+                <p>${escapeHtml(this.get("imageBody"))}</p>
+                <p class="vs-image-caption">${escapeHtml(this.get("imageCaption"))}</p>
+              </div>
+            `);
+          }
+        }
+      });
+
+      domc.addType("visual-two-columns", {
+        isComponent: (el) => el.tagName === "SECTION" && el.getAttribute("data-section-type") === "two-columns",
+        model: {
+          defaults: {
+            traits: [
+              { type: "text", name: "leftTitle", label: "左标题", changeProp: 1 },
+              { type: "text", name: "leftBody", label: "左正文", changeProp: 1 },
+              { type: "text", name: "rightTitle", label: "右标题", changeProp: 1 },
+              { type: "text", name: "rightBody", label: "右正文", changeProp: 1 }
+            ]
+          },
+          init() {
+            ensureSectionAttributes(this, "two-columns");
+            this.set(extractTwoColumnsProps(this), { silent: true });
+            this.on("change:leftTitle change:leftBody change:rightTitle change:rightBody", this.updateFromTraits);
+          },
+          updateFromTraits() {
+            this.components(`
+              <div class="vs-shell vs-two-cols">
+                <div class="vs-col">
+                  <h3>${escapeHtml(this.get("leftTitle"))}</h3>
+                  <p>${escapeHtml(this.get("leftBody"))}</p>
+                </div>
+                <div class="vs-col">
+                  <h3>${escapeHtml(this.get("rightTitle"))}</h3>
+                  <p>${escapeHtml(this.get("rightBody"))}</p>
+                </div>
+              </div>
+            `);
+          }
+        }
+      });
+
+      domc.addType("visual-button-row", {
+        isComponent: (el) => el.tagName === "SECTION" && el.getAttribute("data-section-type") === "button-row",
+        model: {
+          defaults: {
+            traits: [
+              { type: "text", name: "buttonLabel", label: "按钮文字", changeProp: 1 },
+              { type: "text", name: "buttonHref", label: "按钮链接", changeProp: 1 }
+            ]
+          },
+          init() {
+            ensureSectionAttributes(this, "button-row");
+            this.set(extractButtonProps(this), { silent: true });
+            this.on("change:buttonLabel change:buttonHref", this.updateFromTraits);
+          },
+          updateFromTraits() {
+            this.components(`
+              <div class="vs-shell">
+                <a class="vs-button" href="${escapeHtml(this.get("buttonHref"))}">${escapeHtml(this.get("buttonLabel"))}</a>
+              </div>
+            `);
+          }
+        }
+      });
+
+      domc.addType("visual-spacer", {
+        isComponent: (el) => el.tagName === "SECTION" && el.getAttribute("data-section-type") === "spacer",
+        model: {
+          defaults: {
+            traits: [
+              { type: "number", name: "spacerHeight", label: "留白高度", min: 24, max: 240, step: 4, changeProp: 1 }
+            ]
+          },
+          init() {
+            ensureSectionAttributes(this, "spacer");
+            this.set(extractSpacerProps(this), { silent: true });
+            this.on("change:spacerHeight", this.updateFromTraits);
+          },
+          updateFromTraits() {
+            const height = Math.min(240, Math.max(24, Number(this.get("spacerHeight")) || 48));
+            this.addAttributes({ "data-height": String(height) });
+            this.components(`
+              <div class="vs-shell">
+                <div class="vs-spacer-space" style="height: ${height}px;"></div>
+              </div>
+            `);
+          }
+        }
+      });
+    };
+
+    const parseSectionsFromEditor = () => {
+      if (!editor) {
+        return [];
+      }
+      const parser = new DOMParser();
+      const html = editor.getHtml();
+      const doc = parser.parseFromString(html || "", "text/html");
+      const nodes = Array.from(doc.body.querySelectorAll("section[data-section-type]"));
+
+      return nodes.map((node, index) => {
+        const type = node.dataset.sectionType || "text";
+        const id = node.dataset.sectionId || `section-${String(index + 1).padStart(3, "0")}`;
+        const label = node.dataset.sectionLabel || "";
+
+        if (type === "image-card") {
+          return {
+            id,
+            type,
+            label,
+            props: {
+              src: node.querySelector("img")?.getAttribute("src") || "",
+              alt: node.querySelector("img")?.getAttribute("alt") || "",
+              title: node.querySelector("h3")?.textContent.trim() || "",
+              body: node.querySelector(".vs-shell > p:not(.vs-image-caption)")?.textContent.trim() || "",
+              caption: node.querySelector(".vs-image-caption")?.textContent.trim() || ""
+            }
+          };
+        }
+
+        if (type === "feature-banner") {
+          const link = node.querySelector("a");
+          return {
+            id,
+            type,
+            label,
+            props: {
+              kicker: node.querySelector(".vs-kicker")?.textContent.trim() || "",
+              title: node.querySelector("h2")?.textContent.trim() || "",
+              body: node.querySelector(".vs-body")?.textContent.trim() || "",
+              buttonLabel: link?.textContent.trim() || "",
+              buttonHref: link?.getAttribute("href") || "#"
+            }
+          };
+        }
+
+        if (type === "quote") {
+          return {
+            id,
+            type,
+            label,
+            props: {
+              quote: node.querySelector("blockquote")?.textContent.trim() || "",
+              author: node.querySelector(".vs-quote-author")?.textContent.trim() || ""
+            }
+          };
+        }
+
+        if (type === "two-columns") {
+          const columns = Array.from(node.querySelectorAll(".vs-col"));
+          return {
+            id,
+            type,
+            label,
+            props: {
+              leftTitle: columns[0]?.querySelector("h3")?.textContent.trim() || "",
+              leftBody: columns[0]?.querySelector("p")?.textContent.trim() || "",
+              rightTitle: columns[1]?.querySelector("h3")?.textContent.trim() || "",
+              rightBody: columns[1]?.querySelector("p")?.textContent.trim() || ""
+            }
+          };
+        }
+
+        if (type === "button-row") {
+          const link = node.querySelector("a");
+          return {
+            id,
+            type,
+            label,
+            props: {
+              label: link?.textContent.trim() || "",
+              href: link?.getAttribute("href") || "#"
+            }
+          };
+        }
+
+        if (type === "spacer") {
+          return {
+            id,
+            type,
+            label,
+            props: {
+              height:
+                Number(node.dataset.height) ||
+                Number(node.querySelector(".vs-spacer-space")?.style.height.replace("px", "")) ||
+                48
+            }
+          };
+        }
+
+        return {
+          id,
+          type: "text",
+          label,
+          props: {
+            kicker: node.querySelector(".vs-kicker")?.textContent.trim() || "",
+            title: node.querySelector("h2")?.textContent.trim() || "",
+            body: node.querySelector(".vs-body")?.textContent.trim() || ""
+          }
+        };
+      });
+    };
+
+    const snapshot = () => {
+      if (!editor) {
+        return "";
+      }
+      return JSON.stringify(parseSectionsFromEditor());
+    };
+
+    const registerBlocks = () => {
+      const blocks = editor.BlockManager;
+
+      blocks.add("intro-text", {
+        label: "文本区块",
+        category: "基础区块",
+        content: createSectionMarkup({
+          id: nextSectionId(),
+          type: "text",
+          props: {
+            kicker: "New Text",
+            title: "这里写新的标题",
+            body: "这里写一段说明，适合放独立介绍、阶段总结或额外说明。"
+          }
+        })
+      });
+
+      blocks.add("feature-banner", {
+        label: "开场横幅",
+        category: "预设布局",
+        content: createSectionMarkup({
+          id: nextSectionId(),
+          type: "feature-banner",
+          props: {
+            kicker: "Feature Banner",
+            title: "这里是一个更完整的开场模板",
+            body: "适合放首页开场、阶段引导或某个主视觉说明。",
+            buttonLabel: "查看详情",
+            buttonHref: "#"
+          }
+        })
+      });
+
+      blocks.add("quote-block", {
+        label: "引言区块",
+        category: "预设布局",
+        content: createSectionMarkup({
+          id: nextSectionId(),
+          type: "quote",
+          props: {
+            quote: "把一句最重要的话单独拿出来，会比堆很多说明更有记忆点。",
+            author: "署名或补充说明"
+          }
+        })
+      });
+
+      blocks.add("image-card", {
+        label: "图片卡片",
+        category: "基础区块",
+        content: createSectionMarkup({
+          id: nextSectionId(),
+          type: "image-card",
+          props: {
+            src: "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=900&q=80",
+            alt: "示例图片",
+            title: "图片区块标题",
+            body: "可以继续补一段说明。"
+          }
+        })
+      });
+
+      blocks.add("two-columns", {
+        label: "双栏布局",
+        category: "布局",
+        content: createSectionMarkup({
+          id: nextSectionId(),
+          type: "two-columns",
+          props: {
+            leftTitle: "左侧内容",
+            leftBody: "这里写左边。",
+            rightTitle: "右侧内容",
+            rightBody: "这里写右边。"
+          }
+        })
+      });
+
+      blocks.add("cta-button", {
+        label: "按钮条",
+        category: "基础区块",
+        content: createSectionMarkup({
+          id: nextSectionId(),
+          type: "button-row",
+          props: {
+            label: "查看时间轴",
+            href: "#timeline"
+          }
+        })
+      });
+
+      blocks.add("divider-space", {
+        label: "留白分隔",
+        category: "布局",
+        content: createSectionMarkup({
+          id: nextSectionId(),
+          type: "spacer",
+          props: {
+            height: 48
+          }
+        })
+      });
+    };
+    const insertSections = (sections) => {
+      const mode = presetModeEl.value || "after";
+      const active = getActiveSectionComponent();
+      const parent = editor.getWrapper().components();
+      let insertAt = parent.length;
+      let replaceTarget = null;
+
+      if (active) {
+        const activeParent = active.parent();
+        const activeSiblings = activeParent ? activeParent.components() : parent;
+        const activeIndex = activeSiblings.indexOf(active);
+        if (mode === "after") {
+          insertAt = activeIndex + 1;
+        } else if (mode === "replace") {
+          insertAt = activeIndex;
+          replaceTarget = active;
+        }
+      }
+
+      if (mode === "append" || !active) {
+        insertAt = parent.length;
+        replaceTarget = null;
+      }
+
+      if (replaceTarget) {
+        replaceTarget.remove();
+      }
+
+      let lastInserted = null;
+      sections.forEach((section, offset) => {
+        const [component] = parent.add(createSectionMarkup({ ...section, id: nextSectionId() }), {
+          at: insertAt + offset
+        });
+        if (component) {
+          lastInserted = component;
+        }
+      });
+      if (lastInserted) {
+        editor.select(lastInserted);
+      }
+      renderSectionList();
+      updateSelectedSectionPanel();
+    };
+    const presetTemplates = {
+      opening: [
+        {
+          type: "feature-banner",
+          label: "开场模板",
+          props: {
+            kicker: "Opening Act",
+            title: "先用一个完整的开场模块把页面节奏立起来",
+            body: "适合放当下最想展示的主题、主视觉说明，或者一句能概括整页气质的话。",
+            buttonLabel: "继续往下看",
+            buttonHref: "#timeline"
+          }
+        },
+        {
+          type: "spacer",
+          label: "开场留白",
+          props: { height: 36 }
+        }
+      ],
+      story: [
+        {
+          type: "text",
+          label: "图文节奏说明",
+          props: {
+            kicker: "Story Flow",
+            title: "先交代这一段在说什么",
+            body: "这一组模板适合把“引入说明 + 双栏补充 + 图片展示”串成一段。"
+          }
+        },
+        {
+          type: "two-columns",
+          label: "双栏重点",
+          props: {
+            leftTitle: "左侧重点",
+            leftBody: "这里放第一个信息点。",
+            rightTitle: "右侧重点",
+            rightBody: "这里放第二个信息点。"
+          }
+        },
+        {
+          type: "image-card",
+          label: "配图补充",
+          props: {
+            src: "/uploads/timeline/stage1.jpg",
+            alt: "示例图片",
+            title: "配图补充",
+            body: "最后用一张图把这段内容收住。"
+          }
+        }
+      ],
+      quote: [
+        {
+          type: "quote",
+          label: "引言收束",
+          props: {
+            quote: "把一句最重要的话单独拿出来，会比堆很多说明更有记忆点。",
+            author: "这里写署名或补充说明"
+          }
+        },
+        {
+          type: "button-row",
+          label: "收束按钮",
+          props: {
+            label: "继续查看",
+            href: "#blog"
+          }
+        }
+      ]
+    };
+
+    const applyContent = (content, options = {}) => {
+      currentPageId = normalizePageId(options.pageId || content.id || currentPageId);
+      if (Array.isArray(options.pages)) {
+        pageCatalog = options.pages;
+        renderPageOptions();
+      }
+      const sections = content && Array.isArray(content.sections) ? content.sections : [];
+      syncSectionCounter(sections);
+      editor.setComponents(sectionsToMarkup(sections));
+      lastSavedSnapshot = snapshot();
+      setDirty(false);
+      updateSelectedSectionPanel();
+      renderSectionList();
+    };
+
+    const loadVersionHistory = async (pageId = currentPageId) => {
+      const response = await fetch(buildApiUrl("/api/visual-editor/history", pageId));
+      const payload = await response.json();
+      if (!response.ok || !payload.ok) {
+        throw new Error(payload.error || "读取版本列表失败");
+      }
+      versionItems = Array.isArray(payload.items) ? payload.items : [];
+      renderVersionList();
+    };
+
+    const loadContent = async (pageId = currentPageId) => {
+      setStatus(`正在读取 ${normalizePageId(pageId)} 页面内容…`, "loading");
+      const response = await fetch(buildApiUrl("/api/visual-editor", pageId));
+      const payload = await response.json();
+      if (!response.ok || !payload.ok) {
+        throw new Error(payload.error || "读取失败");
+      }
+      applyContent(payload.content || {}, {
+        pageId: payload.pageId || pageId,
+        pages: payload.pages
+      });
+      await loadVersionHistory(payload.pageId || pageId);
+      setStatus(`已连接本地可视化服务，当前正在编辑 ${currentPageId} 页面`, "ok");
+    };
+    const loadMediaLibrary = async () => {
+      const response = await fetch(`${apiBase}/api/visual-editor/library`);
+      const payload = await response.json();
+      if (!response.ok || !payload.ok) {
+        throw new Error(payload.error || "读取图片库失败");
+      }
+      mediaLibrary = Array.isArray(payload.items) ? payload.items : [];
+      renderMediaLibrary();
+    };
+
+    const saveContent = async () => {
+      const sections = parseSectionsFromEditor();
+      setStatus(`正在保存 ${currentPageId} 页面内容…`, "loading");
+      const response = await fetch(buildApiUrl("/api/visual-editor", currentPageId), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sections })
+      });
+      const payload = await response.json();
+      if (!response.ok || !payload.ok) {
+        throw new Error(payload.error || "保存失败");
+      }
+      applyContent(payload.content || {}, {
+        pageId: payload.pageId || currentPageId,
+        pages: payload.pages
+      });
+      await loadVersionHistory(payload.pageId || currentPageId);
+      setStatus(`可视化内容已保存到 ${currentPageId} 页面数据`, "ok");
+    };
+    const rollbackToVersion = async (versionId = "") => {
+      const dirty = snapshot() !== lastSavedSnapshot;
+      if (dirty && !window.confirm("回滚会覆盖当前未保存内容，确定继续吗？")) {
+        return;
+      }
+
+      const target = versionId
+        ? versionItems.find((item) => !item.isCurrent && item.id === versionId)
+        : versionItems.find((item) => !item.isCurrent);
+      if (!target) {
+        throw new Error("当前页面还没有可回滚的历史版本");
+      }
+
+      setStatus(`正在回滚 ${currentPageId} 页面版本…`, "loading");
+      const response = await fetch(buildApiUrl("/api/visual-editor/rollback", currentPageId), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ versionId: target.id })
+      });
+      const payload = await response.json();
+      if (!response.ok || !payload.ok) {
+        throw new Error(payload.error || "回滚失败");
+      }
+      applyContent(payload.content || {}, {
+        pageId: payload.pageId || currentPageId,
+        pages: payload.pages
+      });
+      await loadVersionHistory(payload.pageId || currentPageId);
+      setStatus(`已回滚到 ${currentPageId} 页面的历史版本`, "ok");
+    };
+
+    editor = window.grapesjs.init({
+      container: "#gjs-editor",
+      height: "100%",
+      fromElement: false,
+      storageManager: false,
+      selectorManager: { componentFirst: true },
+      canvas: {
+        styles: [`${window.location.origin}/css/style.css`]
+      }
+    });
+
+    registerComponentTypes();
+    registerBlocks();
+
+    editor.on("update", () => {
+      setDirty(snapshot() !== lastSavedSnapshot);
+      renderSectionList();
+    });
+
+    editor.on("component:selected", () => {
+      updateSelectedSectionPanel();
+      renderSectionList();
+    });
+
+    editor.on("component:deselected", () => {
+      window.requestAnimationFrame(() => {
+        updateSelectedSectionPanel();
+        renderSectionList();
+      });
+    });
+
+    const moveSelectedSection = (direction) => {
+      const section = getActiveSectionComponent();
+      if (!section) {
+        return;
+      }
+      const parent = section.parent();
+      const siblings = parent ? parent.components() : null;
+      if (!siblings) {
+        return;
+      }
+      const index = siblings.indexOf(section);
+      const target = direction === "up" ? index - 1 : index + 1;
+      if (target < 0 || target >= siblings.length) {
+        return;
+      }
+      siblings.remove(section);
+      siblings.add(section, { at: target });
+      editor.select(section);
+      updateSelectedSectionPanel();
+    };
+
+    duplicateBtn.addEventListener("click", () => {
+      const section = getActiveSectionComponent();
+      if (!section) {
+        return;
+      }
+      const parsed = parseSectionFromComponent(section);
+      if (!parsed) {
+        return;
+      }
+      parsed.id = nextSectionId();
+      const parent = section.parent();
+      const siblings = parent ? parent.components() : null;
+      if (!siblings) {
+        return;
+      }
+      const index = siblings.indexOf(section);
+      const [cloned] = siblings.add(createSectionMarkup(parsed), { at: index + 1 });
+      if (cloned) {
+        editor.select(cloned);
+      }
+      updateSelectedSectionPanel();
+    });
+
+    moveUpBtn.addEventListener("click", () => moveSelectedSection("up"));
+    moveDownBtn.addEventListener("click", () => moveSelectedSection("down"));
+    presetOpeningBtn.addEventListener("click", () => insertSections(presetTemplates.opening));
+    presetStoryBtn.addEventListener("click", () => insertSections(presetTemplates.story));
+    presetQuoteBtn.addEventListener("click", () => insertSections(presetTemplates.quote));
+    pageSelectEl.addEventListener("change", async () => {
+      const nextPageId = normalizePageId(pageSelectEl.value);
+      if (nextPageId === currentPageId) {
+        return;
+      }
+      const dirty = snapshot() !== lastSavedSnapshot;
+      if (dirty && !window.confirm("切换页面会丢失当前未保存内容，确定继续吗？")) {
+        pageSelectEl.value = currentPageId;
+        return;
+      }
+      try {
+        await loadContent(nextPageId);
+      } catch (error) {
+        pageSelectEl.value = currentPageId;
+        setStatus(`切换页面失败：${error.message}`, "error");
+      }
+    });
+    sectionSearchEl.addEventListener("input", renderSectionList);
+    selectedLabelEl.addEventListener("input", () => {
+      const section = getActiveSectionComponent();
+      if (!section) {
+        return;
+      }
+      const attrs = section.getAttributes();
+      section.addAttributes({
+        ...attrs,
+        "data-section-label": selectedLabelEl.value.trim()
+      });
+      renderSectionList();
+    });
+
+    deleteBtn.addEventListener("click", () => {
+      const section = getActiveSectionComponent();
+      if (!section) {
+        return;
+      }
+      if (!window.confirm("确定删除当前区块吗？")) {
+        return;
+      }
+      section.remove();
+      updateSelectedSectionPanel();
+    });
+
+    uploadInputEl.addEventListener("change", async () => {
+      const section = getActiveSectionComponent();
+      const [file] = uploadInputEl.files || [];
+      if (!section || !file) {
+        return;
+      }
+      try {
+        setStatus("正在上传图片区块文件…", "loading");
+        const formData = new FormData();
+        formData.set("image", file);
+        const response = await fetch(`${apiBase}/api/visual-editor/upload`, {
+          method: "POST",
+          body: formData
+        });
+        const payload = await response.json();
+        if (!response.ok || !payload.ok) {
+          throw new Error(payload.error || "上传失败");
+        }
+        if (section.get("type") === "visual-image-card") {
+          section.set("imageSrc", payload.file.path);
+          if (!section.get("imageAlt")) {
+            section.set("imageAlt", payload.file.name.replace(/\.[^.]+$/, ""));
+          }
+          if (!section.get("imageTitle") || section.get("imageTitle") === "图片区块标题") {
+            section.set("imageTitle", payload.file.name.replace(/\.[^.]+$/, ""));
+          }
+          section.updateFromTraits();
+          editor.select(section);
+        }
+        uploadInputEl.value = "";
+        await loadMediaLibrary();
+        setStatus("图片区块图片已上传，可继续保存页面内容", "ok");
+      } catch (error) {
+        setStatus(`上传失败：${error.message}`, "error");
+      }
+    });
+
+    saveBtn.addEventListener("click", async () => {
+      try {
+        await saveContent();
+      } catch (error) {
+        setStatus(`保存失败：${error.message}`, "error");
+      }
+    });
+
+    reloadBtn.addEventListener("click", async () => {
+      const dirty = snapshot() !== lastSavedSnapshot;
+      if (dirty && !window.confirm("重新读取会覆盖当前未保存内容，确定继续吗？")) {
+        return;
+      }
+      try {
+        await loadContent();
+      } catch (error) {
+        setStatus(`重载失败：${error.message}`, "error");
+      }
+    });
+
+    rollbackBtn.addEventListener("click", async () => {
+      try {
+        await rollbackToVersion();
+      } catch (error) {
+        setStatus(`回滚失败：${error.message}`, "error");
+      }
+    });
+
+    window.addEventListener("beforeunload", (event) => {
+      if (snapshot() === lastSavedSnapshot) {
+        return;
+      }
+      event.preventDefault();
+      event.returnValue = "";
+    });
+
+    loadContent().catch((error) => {
+      setStatus(`未连接到本地可视化服务：${error.message}`, "error");
+    });
+    loadMediaLibrary().catch((error) => {
+      setStatus(`图片库读取失败：${error.message}`, "error");
+    });
+    updateSelectedSectionPanel();
+    renderSectionList();
+  })();
+</script>

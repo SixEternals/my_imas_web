@@ -1,0 +1,99 @@
+<%
+const posts = site.posts && typeof site.posts.sort === 'function'
+  ? site.posts.sort('date', -1).toArray()
+  : [];
+const featuredPost = posts[0] || null;
+const latestDate = featuredPost ? date(featuredPost.date, 'YYYY-MM-DD') : '';
+const groupedPostsMap = {};
+posts.forEach((post) => {
+  const year = date(post.date, 'YYYY');
+  if (!groupedPostsMap[year]) {
+    groupedPostsMap[year] = [];
+  }
+  groupedPostsMap[year].push(post);
+});
+const groupedYears = Object.keys(groupedPostsMap).sort((a, b) => Number(b) - Number(a));
+%>
+<main class="page-shell page-shell-wide">
+  <a class="back-link" href="<%- url_for('/') %>">返回首页</a>
+  <section class="page-card blog-directory-card">
+    <div class="blog-directory-layout">
+      <aside class="blog-directory-aside">
+        <header class="page-header blog-directory-header">
+          <p class="eyebrow">Blog Directory</p>
+          <h1><%= page.title || '博客总目录' %></h1>
+          <p class="page-lead">把文章按更像杂志目录的方式排开。左边负责导读、精选和入口，右边负责真正的文章索引。</p>
+        </header>
+
+        <div class="page-toolbar blog-directory-toolbar">
+          <a class="button button-primary" href="<%- url_for('/blog-editor/') %>">新增博客页面</a>
+          <a class="button button-secondary" href="<%- url_for('/') %>">返回首页</a>
+        </div>
+
+        <div class="blog-directory-stats">
+          <article class="blog-directory-stat">
+            <span>Posts</span>
+            <strong><%= posts.length %></strong>
+            <small>当前文章总数</small>
+          </article>
+          <article class="blog-directory-stat">
+            <span>Years</span>
+            <strong><%= groupedYears.length %></strong>
+            <small>当前年份分组</small>
+          </article>
+          <article class="blog-directory-stat">
+            <span>Latest</span>
+            <strong><%= latestDate || '--' %></strong>
+            <small>最近更新时间</small>
+          </article>
+        </div>
+
+        <% if (featuredPost) { %>
+          <article class="blog-directory-feature">
+            <p class="post-date">Featured Entry</p>
+            <h2><a href="<%- url_for(featuredPost.path) %>"><%= featuredPost.title %></a></h2>
+            <p><%= (featuredPost.summary || (featuredPost.excerpt ? featuredPost.excerpt.replace(/<[^>]*>/g, '') : '') || '这篇文章还没有摘要。').slice(0, 180) %></p>
+            <a class="text-button" href="<%- url_for(featuredPost.path) %>">进入这篇文章</a>
+          </article>
+        <% } else { %>
+          <article class="blog-directory-feature">
+            <p class="post-date">Featured Entry</p>
+            <h2>当前还没有文章</h2>
+            <p>可以先去本地新增博客页面，写入第一篇文章，再回到这个目录页查看结构。</p>
+            <a class="text-button" href="<%- url_for('/blog-editor/') %>">打开新增页</a>
+          </article>
+        <% } %>
+      </aside>
+
+      <div class="blog-directory-main">
+        <% if (groupedYears.length) { %>
+          <% groupedYears.forEach((year) => { %>
+            <section class="blog-directory-year">
+              <div class="blog-directory-year-head">
+                <p class="eyebrow">Archive</p>
+                <h2><%= year %></h2>
+                <span><%= groupedPostsMap[year].length %> 篇文章</span>
+              </div>
+
+              <div class="blog-directory-rows">
+                <% groupedPostsMap[year].forEach((post, index) => { %>
+                  <article class="blog-directory-row">
+                    <div class="blog-directory-row-index"><%= String(index + 1).padStart(2, '0') %></div>
+                    <div class="blog-directory-row-body">
+                      <p class="post-date"><%= date(post.date, 'YYYY-MM-DD') %></p>
+                      <h3><a href="<%- url_for(post.path) %>"><%= post.title %></a></h3>
+                      <p><%= (post.summary || (post.excerpt ? post.excerpt.replace(/<[^>]*>/g, '') : '') || '这篇文章还没有摘要。').slice(0, 150) %></p>
+                    </div>
+                    <div class="blog-directory-row-action">
+                      <a class="text-button" href="<%- url_for(post.path) %>">阅读</a>
+                    </div>
+                  </article>
+                <% }) %>
+              </div>
+            </section>
+          <% }) %>
+        <% } %>
+      </div>
+    </div>
+  </section>
+</main>

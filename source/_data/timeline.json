@@ -1,0 +1,53 @@
+{
+  "intro": {
+    "eyebrow": "Review Brow",
+    "title": "Review Title",
+    "description": "Review Desc"
+  },
+  "items": [
+    {
+      "id": "stage1",
+      "label": "Stage 01",
+      "title": "初见与自我介绍",
+      "text": "用一张最喜欢的图片作为开场，让访问者第一眼就知道你的作品气质。",
+      "image": "/uploads/timeline/stage1.jpg",
+      "note": "建议使用横向作品图或角色图。",
+      "caption": "",
+      "imagePositionX": 50,
+      "imagePositionY": 50
+    },
+    {
+      "id": "stage2",
+      "label": "Stage 02",
+      "title": "作品精选",
+      "text": "沿着一条主线继续放图，适合放最能代表个人风格的作品。",
+      "image": "/uploads/timeline/stage2.png",
+      "note": "可以补上作品名、角色名或一句舞台感描述。",
+      "caption": "",
+      "imagePositionX": 50,
+      "imagePositionY": 50
+    },
+    {
+      "id": "stage3",
+      "label": "Stage 03",
+      "title": "成长记录",
+      "text": "可以补充阶段说明、标题或日期，让时间线形成递进感。",
+      "image": "",
+      "note": "适合放某个时间节点的代表图片。",
+      "caption": "",
+      "imagePositionX": 50,
+      "imagePositionY": 50
+    },
+    {
+      "id": "stage4",
+      "label": "Stage 04",
+      "title": "下一次更新预留",
+      "text": "留出后续扩展位，继续追加新图或换成新的主视觉。",
+      "image": "",
+      "note": "后续可继续用本地内容入口更新。",
+      "caption": "",
+      "imagePositionX": 50,
+      "imagePositionY": 50
+    }
+  ]
+}

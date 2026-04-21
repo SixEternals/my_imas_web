@@ -1,0 +1,27 @@
+<main class="page-shell page-shell-reading">
+  <a class="back-link" href="<%- url_for('/blog/') %>">返回博客总目录</a>
+  <article class="page-card page-article">
+    <header class="page-header">
+      <p class="eyebrow">Journal Entry</p>
+      <div class="post-header-meta">
+        <p class="post-date"><%= date(page.date, 'YYYY-MM-DD') %></p>
+        <% if ((page.categories && page.categories.length) || (page.tags && page.tags.length)) { %>
+          <div class="post-meta-list">
+            <% if (page.categories && page.categories.length) { %>
+              <% page.categories.each((category) => { %>
+                <span class="post-meta-item"><%= category.name %></span>
+              <% }) %>
+            <% } %>
+            <% if (page.tags && page.tags.length) { %>
+              <% page.tags.each((tag) => { %>
+                <span class="post-meta-item post-meta-item-tag"># <%= tag.name %></span>
+              <% }) %>
+            <% } %>
+          </div>
+        <% } %>
+      </div>
+      <h1><%= page.title %></h1>
+    </header>
+    <div class="page-content"><%- page.content %></div>
+  </article>
+</main>

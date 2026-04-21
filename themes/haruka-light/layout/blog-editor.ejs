@@ -1,0 +1,303 @@
+<main class="page-shell page-shell-workbench">
+  <a class="back-link" href="<%- url_for('/') %>">返回首页</a>
+  <article class="page-card editor-card">
+    <div class="editor-head">
+      <div>
+        <p class="eyebrow">Blog Studio</p>
+        <h1><%= page.title %></h1>
+      </div>
+      <div class="editor-head-actions">
+        <a class="text-button" href="<%- url_for('/blog/') %>" target="_blank" rel="noreferrer">打开博客总目录</a>
+        <div class="editor-status" id="blog-editor-status">等待本地博客服务</div>
+      </div>
+    </div>
+
+    <div class="page-content"><%- page.content %></div>
+
+    <section class="editor-grid">
+      <aside class="editor-sidebar">
+        <div class="editor-panel">
+          <h2>使用顺序</h2>
+          <ol class="editor-steps">
+            <li>先启动 <code>npm run timeline:studio</code></li>
+            <li>再启动 <code>npm run server -- --host 0.0.0.0 --port 4000</code></li>
+            <li>左侧点已有文章可进入编辑模式</li>
+            <li>不选文章时就是新增模式</li>
+            <li>保存后回博客总目录或详情页检查结果</li>
+          </ol>
+        </div>
+
+        <div class="editor-panel">
+          <div class="editor-panel-head">
+            <h2>现有文章</h2>
+            <button class="text-button" id="reload-blog-list" type="button">刷新列表</button>
+          </div>
+          <div class="slot-summary" id="blog-summary">共 0 篇文章</div>
+          <div class="slot-list" id="blog-post-list"></div>
+        </div>
+      </aside>
+
+      <section class="editor-main">
+        <section class="editor-panel">
+          <div class="editor-panel-head">
+            <div class="editor-panel-meta">
+              <h2 id="blog-form-title">新增博客页面</h2>
+              <span class="panel-state" id="blog-form-state">未保存</span>
+            </div>
+            <div class="inline-actions">
+              <button class="text-button" id="new-blog-post" type="button">切回新增模式</button>
+              <a class="text-button" id="open-current-post" href="<%- url_for('/blog/') %>" target="_blank" rel="noreferrer">打开当前文章</a>
+            </div>
+          </div>
+
+          <form class="editor-form" id="blog-form">
+            <input id="blog-current-slug" name="currentSlug" type="hidden">
+
+            <label>
+              <span>标题</span>
+              <input id="blog-title" name="title" type="text" required placeholder="例如：第二阶段记录">
+            </label>
+
+            <label>
+              <span>slug</span>
+              <input id="blog-slug" name="slug" type="text" placeholder="例如：stage-two-note">
+            </label>
+
+            <label>
+              <span>摘要</span>
+              <textarea id="blog-summary-input" name="summary" rows="3" placeholder="总目录里展示的简短说明"></textarea>
+            </label>
+
+            <label>
+              <span>标签</span>
+              <input id="blog-tags" name="tags" type="text" placeholder="用逗号分隔，例如：站点建设, 开发日志">
+            </label>
+
+            <label>
+              <span>分类</span>
+              <input id="blog-categories" name="categories" type="text" placeholder="用逗号分隔，例如：开发日志">
+            </label>
+
+            <label>
+              <span>正文</span>
+              <textarea id="blog-content" name="content" rows="14" required placeholder="这里写文章正文，支持 Markdown。"></textarea>
+            </label>
+
+            <div class="editor-actions">
+              <button class="button button-primary" id="blog-submit-button" type="submit">新增博客页面</button>
+              <a class="button button-secondary" href="<%- url_for('/blog/') %>" target="_blank" rel="noreferrer">打开博客总目录</a>
+            </div>
+          </form>
+        </section>
+      </section>
+    </section>
+  </article>
+</main>
+
+<script>
+  (() => {
+    const apiBase = `${window.location.protocol}//${window.location.hostname}:4311`;
+    const statusEl = document.getElementById("blog-editor-status");
+    const stateEl = document.getElementById("blog-form-state");
+    const summaryEl = document.getElementById("blog-summary");
+    const listEl = document.getElementById("blog-post-list");
+    const reloadBtn = document.getElementById("reload-blog-list");
+    const newBtn = document.getElementById("new-blog-post");
+    const openCurrentBtn = document.getElementById("open-current-post");
+    const formTitleEl = document.getElementById("blog-form-title");
+    const submitBtn = document.getElementById("blog-submit-button");
+    const formEl = document.getElementById("blog-form");
+    const fields = {
+      currentSlug: document.getElementById("blog-current-slug"),
+      title: document.getElementById("blog-title"),
+      slug: document.getElementById("blog-slug"),
+      summary: document.getElementById("blog-summary-input"),
+      tags: document.getElementById("blog-tags"),
+      categories: document.getElementById("blog-categories"),
+      content: document.getElementById("blog-content")
+    };
+
+    let dirty = false;
+    let currentMode = "create";
+    let postItems = [];
+
+    const setStatus = (text, kind) => {
+      statusEl.textContent = text;
+      statusEl.dataset.kind = kind || "idle";
+    };
+
+    const setDirty = (nextDirty) => {
+      dirty = nextDirty;
+      stateEl.textContent = nextDirty ? "未保存" : "已保存";
+      stateEl.dataset.dirty = nextDirty ? "true" : "false";
+    };
+
+    const formatDate = (value) => {
+      if (!value) return "";
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return "";
+      return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+    };
+
+    const currentSlug = () => String(fields.currentSlug.value || "").trim();
+    const currentItem = () => postItems.find((item) => item.slug === currentSlug()) || null;
+
+    const syncModeUi = () => {
+      const isEdit = currentMode === "edit";
+      formTitleEl.textContent = isEdit ? "编辑博客页面" : "新增博客页面";
+      submitBtn.textContent = isEdit ? "保存当前文章" : "新增博客页面";
+      const item = currentItem();
+      openCurrentBtn.href = item ? item.path : "<%- url_for('/blog/') %>";
+      openCurrentBtn.textContent = item ? "打开当前文章" : "打开博客总目录";
+    };
+
+    const clearForm = () => {
+      formEl.reset();
+      fields.currentSlug.value = "";
+      currentMode = "create";
+      setDirty(false);
+      syncModeUi();
+      renderPosts(postItems);
+    };
+
+    const fillForm = (item) => {
+      fields.currentSlug.value = item.slug || "";
+      fields.title.value = item.title || "";
+      fields.slug.value = item.slug || "";
+      fields.summary.value = item.summary || "";
+      fields.tags.value = Array.isArray(item.tags) ? item.tags.join(", ") : "";
+      fields.categories.value = Array.isArray(item.categories) ? item.categories.join(", ") : "";
+      fields.content.value = item.content || "";
+      currentMode = "edit";
+      setDirty(false);
+      syncModeUi();
+      renderPosts(postItems);
+    };
+
+    const confirmDiscard = (message) => {
+      if (!dirty) {
+        return true;
+      }
+      return window.confirm(message || "当前有未保存内容，确定继续吗？");
+    };
+
+    const renderPosts = (items) => {
+      postItems = Array.isArray(items) ? items : [];
+      summaryEl.textContent = `共 ${postItems.length} 篇文章`;
+      listEl.innerHTML = "";
+
+      postItems.forEach((item) => {
+        const wrapper = document.createElement("button");
+        wrapper.type = "button";
+        wrapper.className = "slot-item";
+        if (item.slug === currentSlug()) {
+          wrapper.dataset.active = "true";
+        }
+        wrapper.innerHTML = `
+          <strong>${item.title}</strong>
+          <span>${item.summary || "暂无摘要"}</span>
+          <small>${formatDate(item.date)} · ${item.fileName}</small>
+        `;
+
+        wrapper.addEventListener("click", async () => {
+          if (item.slug === currentSlug()) {
+            return;
+          }
+          if (!confirmDiscard("切换文章会丢失当前未保存内容，确定继续吗？")) {
+            return;
+          }
+          try {
+            setStatus("正在读取文章内容…", "loading");
+            const url = new URL(`${apiBase}/api/blog-posts/item`);
+            url.searchParams.set("slug", item.slug);
+            const response = await fetch(url.toString());
+            const payload = await response.json();
+            if (!response.ok || !payload.ok) {
+              throw new Error(payload.error || "读取失败");
+            }
+            fillForm(payload.item);
+            setStatus(`已载入：${payload.item.title}`, "ok");
+          } catch (error) {
+            setStatus(`读取失败：${error.message}`, "error");
+          }
+        });
+
+        listEl.appendChild(wrapper);
+      });
+    };
+
+    const loadPosts = async () => {
+      setStatus("正在读取本地博客列表…", "loading");
+      const response = await fetch(`${apiBase}/api/blog-posts`);
+      const payload = await response.json();
+      if (!response.ok || !payload.ok) {
+        throw new Error(payload.error || "读取失败");
+      }
+      renderPosts(payload.items);
+      syncModeUi();
+      setStatus("已连接本地博客服务，可以新增和修改文章", "ok");
+    };
+
+    reloadBtn.addEventListener("click", async () => {
+      try {
+        await loadPosts();
+      } catch (error) {
+        setStatus(`刷新失败：${error.message}`, "error");
+      }
+    });
+
+    newBtn.addEventListener("click", () => {
+      if (!confirmDiscard("切回新增模式会丢失当前未保存内容，确定继续吗？")) {
+        return;
+      }
+      clearForm();
+      setStatus("已切回新增模式", "ok");
+    });
+
+    formEl.addEventListener("input", () => {
+      setDirty(true);
+    });
+
+    formEl.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      try {
+        const isEdit = currentMode === "edit" && currentSlug();
+        setStatus(isEdit ? "正在保存当前文章…" : "正在写入新的博客页面…", "loading");
+        const response = await fetch(`${apiBase}${isEdit ? "/api/blog-posts/update" : "/api/blog-posts/create"}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            currentSlug: currentSlug(),
+            title: fields.title.value.trim(),
+            slug: fields.slug.value.trim(),
+            summary: fields.summary.value.trim(),
+            tags: fields.tags.value.trim(),
+            categories: fields.categories.value.trim(),
+            content: fields.content.value.trim()
+          })
+        });
+        const payload = await response.json();
+        if (!response.ok || !payload.ok) {
+          throw new Error(payload.error || (isEdit ? "保存失败" : "新增失败"));
+        }
+        renderPosts(payload.items);
+        fillForm(payload.item);
+        setStatus(`${isEdit ? "保存完成" : "新增完成"}：${payload.item.title}`, "ok");
+      } catch (error) {
+        setStatus(`${currentMode === "edit" ? "保存失败" : "新增失败"}：${error.message}`, "error");
+      }
+    });
+
+    window.addEventListener("beforeunload", (event) => {
+      if (!dirty) {
+        return;
+      }
+      event.preventDefault();
+      event.returnValue = "";
+    });
+
+    loadPosts().catch((error) => {
+      setStatus(`未连接到本地博客服务：${error.message}`, "error");
+    });
+  })();
+</script>

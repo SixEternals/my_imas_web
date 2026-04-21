@@ -1,0 +1,94 @@
+<%
+const visualData = site.data['visual-sections'] || {};
+const visualPages = visualData && typeof visualData === 'object' && visualData.pages ? visualData.pages : {};
+const pagePath = String(page.path || '');
+const pageVisualId = pagePath === 'about/index.html' ? 'about' : '';
+const pageVisualSections = pageVisualId && visualPages[pageVisualId] && Array.isArray(visualPages[pageVisualId].sections)
+  ? visualPages[pageVisualId].sections
+  : [];
+%>
+<main class="page-shell">
+  <a class="back-link" href="<%- url_for('/') %>">返回首页</a>
+  <article class="page-card page-article">
+    <header class="page-header">
+      <p class="eyebrow">Page</p>
+      <h1><%= page.title %></h1>
+    </header>
+    <div class="page-content"><%- page.content %></div>
+
+    <% if (pageVisualSections.length) { %>
+      <section class="visual-stage-section visual-stage-section-page" id="visual-stage">
+        <div class="section-heading">
+          <p class="eyebrow">Visual Stage</p>
+          <h2>页面扩展区块</h2>
+          <p>这一段由可视化编辑器写入当前页面，用来补充更自由的图文层次，但版式仍然受整站的 editorial 结构控制。</p>
+        </div>
+        <div class="visual-stage-render">
+          <% pageVisualSections.forEach((section) => { const props = section.props || {}; %>
+            <% if (section.type === 'image-card') { %>
+              <section class="vs-block vs-image-card" data-section-id="<%= section.id %>">
+                <div class="vs-shell">
+                  <img src="<%= props.src || '' %>" alt="<%= props.alt || '' %>">
+                  <h3><%= props.title || '' %></h3>
+                  <p><%= props.body || '' %></p>
+                  <% if (props.caption) { %><p class="vs-image-caption"><%= props.caption %></p><% } %>
+                </div>
+              </section>
+            <% } else if (section.type === 'two-columns') { %>
+              <section class="vs-block" data-section-id="<%= section.id %>">
+                <div class="vs-shell vs-two-cols">
+                  <div class="vs-col">
+                    <h3><%= props.leftTitle || '' %></h3>
+                    <p><%= props.leftBody || '' %></p>
+                  </div>
+                  <div class="vs-col">
+                    <h3><%= props.rightTitle || '' %></h3>
+                    <p><%= props.rightBody || '' %></p>
+                  </div>
+                </div>
+              </section>
+            <% } else if (section.type === 'feature-banner') { %>
+              <section class="vs-block vs-feature-banner" data-section-id="<%= section.id %>">
+                <div class="vs-shell">
+                  <% if (props.kicker) { %><p class="vs-kicker"><%= props.kicker %></p><% } %>
+                  <h2><%= props.title || '' %></h2>
+                  <p class="vs-body"><%= props.body || '' %></p>
+                  <% if (props.buttonLabel) { %>
+                    <a class="vs-button" href="<%= props.buttonHref || '#' %>"><%= props.buttonLabel %></a>
+                  <% } %>
+                </div>
+              </section>
+            <% } else if (section.type === 'quote') { %>
+              <section class="vs-block vs-quote" data-section-id="<%= section.id %>">
+                <div class="vs-shell">
+                  <blockquote><%= props.quote || '' %></blockquote>
+                  <% if (props.author) { %><p class="vs-quote-author"><%= props.author %></p><% } %>
+                </div>
+              </section>
+            <% } else if (section.type === 'button-row') { %>
+              <section class="vs-block vs-button-row" data-section-id="<%= section.id %>">
+                <div class="vs-shell">
+                  <a class="vs-button" href="<%= props.href || '#' %>"><%= props.label || '' %></a>
+                </div>
+              </section>
+            <% } else if (section.type === 'spacer') { %>
+              <section class="vs-block vs-spacer" data-section-id="<%= section.id %>">
+                <div class="vs-shell">
+                  <div class="vs-spacer-space" style="height: <%= Number(props.height) || 48 %>px"></div>
+                </div>
+              </section>
+            <% } else { %>
+              <section class="vs-block vs-text" data-section-id="<%= section.id %>">
+                <div class="vs-shell">
+                  <% if (props.kicker) { %><p class="vs-kicker"><%= props.kicker %></p><% } %>
+                  <h2><%= props.title || '' %></h2>
+                  <p class="vs-body"><%= props.body || '' %></p>
+                </div>
+              </section>
+            <% } %>
+          <% }) %>
+        </div>
+      </section>
+    <% } %>
+  </article>
+</main>

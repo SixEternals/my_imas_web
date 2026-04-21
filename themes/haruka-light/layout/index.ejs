@@ -1,0 +1,330 @@
+<%
+const timelineData = Array.isArray(site.data.timeline)
+  ? {
+      intro: {
+        eyebrow: 'Works Timeline',
+        title: '沿一条线放入喜欢的图片',
+        description: '把阶段、图片和想说的话排成一条清晰的作品轴，按自己的节奏继续往前走。'
+      },
+      items: site.data.timeline
+    }
+  : (site.data.timeline || { intro: {}, items: [] });
+const timelineIntro = timelineData.intro || {};
+const timelineItems = timelineData.items || [];
+const visualData = site.data['visual-sections'] || {};
+const visualPages = visualData && typeof visualData === 'object' && visualData.pages ? visualData.pages : {};
+const homeVisualPage = visualPages.home || null;
+const visualSections = Array.isArray(homeVisualPage && homeVisualPage.sections)
+  ? homeVisualPage.sections
+  : (Array.isArray(visualData.sections) ? visualData.sections : []);
+const recentPosts = page.posts && typeof page.posts.toArray === 'function' ? page.posts.toArray() : [];
+const featuredPost = recentPosts[0] || null;
+const secondaryPosts = recentPosts.slice(1, 4);
+%>
+<main class="site-shell">
+  <aside class="sidebar">
+    <div class="brand-mark-wrap">
+      <div class="brand-mark">春</div>
+      <div>
+        <p class="sidebar-kicker">Impeccable Stage</p>
+        <strong class="sidebar-title">My IM@S Web</strong>
+      </div>
+    </div>
+
+    <nav class="side-nav">
+      <a href="#hero"><span>01</span>首页</a>
+      <a href="#visual-stage"><span>02</span>自由区块</a>
+      <a href="#timeline"><span>03</span>作品轴</a>
+      <a href="#blog"><span>04</span>博客</a>
+      <a href="<%- url_for('/blog/') %>"><span>05</span>博客总目录</a>
+      <a href="<%- url_for('/blog-editor/') %>"><span>06</span>新增博客</a>
+      <a href="<%- url_for('/editor/') %>"><span>07</span>内容入口</a>
+      <a href="<%- url_for('/visual-editor/') %>"><span>08</span>可视化编辑</a>
+      <a href="<%- url_for('/about/') %>"><span>09</span>关于</a>
+    </nav>
+
+    <div class="sidebar-note">
+      <p>方向改成更偏 impeccable 的排版方式：更克制的颜色层次、更清晰的标题节奏、更少但更准确的强调。</p>
+      <p>底层仍然保留 Hexo、本地编辑链路和可视化区块能力。</p>
+    </div>
+  </aside>
+
+  <div class="content">
+    <section class="hero" id="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">Impeccable Bright Editorial</p>
+        <p class="hero-kicker">A local-first personal site for timeline, writing and visual composition.</p>
+        <h1>把作品、博客和舞台感，做成更像成熟编辑作品集的个人站。</h1>
+        <p class="hero-text">
+          这个版本不再追求“多做几个渐变卡片”，而是把层级、留白、阅读路径和内容节奏放到前面。作品轴负责展示阶段变化，博客负责沉淀内容，可视化区块负责承接未来更自由的首页搭建。
+        </p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="#timeline">进入作品轴</a>
+          <a class="button button-secondary" href="<%- url_for('/blog/') %>">查看博客总目录</a>
+        </div>
+      </div>
+
+      <div class="hero-stack">
+        <article class="hero-feature-card">
+          <p class="hero-card-label">Current System</p>
+          <h2>Hexo 为底座，内容入口、博客新增页和 GrapesJS 自由区块同时可用。</h2>
+          <p>整体视觉改成更稳的杂志式结构，但仍保留本地编辑与实时预览这条核心工作流。</p>
+        </article>
+
+        <div class="hero-meta-grid">
+          <article class="hero-meta-card">
+            <span>Timeline</span>
+            <strong><%= timelineItems.length %></strong>
+            <small>当前节点数量</small>
+          </article>
+          <article class="hero-meta-card">
+            <span>Posts</span>
+            <strong><%= recentPosts.length %></strong>
+            <small>当前文章数量</small>
+          </article>
+          <article class="hero-meta-card">
+            <span>Visual</span>
+            <strong><%= visualSections.length %></strong>
+            <small>首页自由区块数量</small>
+          </article>
+        </div>
+
+        <% if (featuredPost) { %>
+          <article class="hero-latest-card">
+            <p class="hero-card-label">Latest Writing</p>
+            <h3><a href="<%- url_for(featuredPost.path) %>"><%= featuredPost.title %></a></h3>
+            <p><%= (featuredPost.summary || (featuredPost.excerpt ? featuredPost.excerpt.replace(/<[^>]*>/g, '') : '') || '最近更新的文章会显示在这里。').slice(0, 120) %></p>
+            <a class="text-button" href="<%- url_for(featuredPost.path) %>">阅读全文</a>
+          </article>
+        <% } %>
+      </div>
+    </section>
+
+    <% if (visualSections.length) { %>
+      <section class="visual-stage-section" id="visual-stage">
+        <div class="section-heading">
+          <p class="eyebrow">Visual Stage</p>
+          <h2>自由区块区域</h2>
+          <p>这一段继续交给本地可视化编辑器，但整体外壳已经切到更克制的 editorial 结构，让自由区块更像在一套成熟版式里工作。</p>
+        </div>
+        <div class="visual-stage-render">
+          <% visualSections.forEach((section) => { const props = section.props || {}; %>
+            <% if (section.type === 'image-card') { %>
+              <section class="vs-block vs-image-card" data-section-id="<%= section.id %>">
+                <div class="vs-shell">
+                  <img src="<%= props.src || '' %>" alt="<%= props.alt || '' %>">
+                  <h3><%= props.title || '' %></h3>
+                  <p><%= props.body || '' %></p>
+                  <% if (props.caption) { %><p class="vs-image-caption"><%= props.caption %></p><% } %>
+                </div>
+              </section>
+            <% } else if (section.type === 'two-columns') { %>
+              <section class="vs-block" data-section-id="<%= section.id %>">
+                <div class="vs-shell vs-two-cols">
+                  <div class="vs-col">
+                    <h3><%= props.leftTitle || '' %></h3>
+                    <p><%= props.leftBody || '' %></p>
+                  </div>
+                  <div class="vs-col">
+                    <h3><%= props.rightTitle || '' %></h3>
+                    <p><%= props.rightBody || '' %></p>
+                  </div>
+                </div>
+              </section>
+            <% } else if (section.type === 'feature-banner') { %>
+              <section class="vs-block vs-feature-banner" data-section-id="<%= section.id %>">
+                <div class="vs-shell">
+                  <% if (props.kicker) { %><p class="vs-kicker"><%= props.kicker %></p><% } %>
+                  <h2><%= props.title || '' %></h2>
+                  <p class="vs-body"><%= props.body || '' %></p>
+                  <% if (props.buttonLabel) { %>
+                    <a class="vs-button" href="<%= props.buttonHref || '#' %>"><%= props.buttonLabel %></a>
+                  <% } %>
+                </div>
+              </section>
+            <% } else if (section.type === 'quote') { %>
+              <section class="vs-block vs-quote" data-section-id="<%= section.id %>">
+                <div class="vs-shell">
+                  <blockquote><%= props.quote || '' %></blockquote>
+                  <% if (props.author) { %><p class="vs-quote-author"><%= props.author %></p><% } %>
+                </div>
+              </section>
+            <% } else if (section.type === 'button-row') { %>
+              <section class="vs-block vs-button-row" data-section-id="<%= section.id %>">
+                <div class="vs-shell">
+                  <a class="vs-button" href="<%= props.href || '#' %>"><%= props.label || '' %></a>
+                </div>
+              </section>
+            <% } else if (section.type === 'spacer') { %>
+              <section class="vs-block vs-spacer" data-section-id="<%= section.id %>">
+                <div class="vs-shell">
+                  <div class="vs-spacer-space" style="height: <%= Number(props.height) || 48 %>px"></div>
+                </div>
+              </section>
+            <% } else { %>
+              <section class="vs-block vs-text" data-section-id="<%= section.id %>">
+                <div class="vs-shell">
+                  <% if (props.kicker) { %><p class="vs-kicker"><%= props.kicker %></p><% } %>
+                  <h2><%= props.title || '' %></h2>
+                  <p class="vs-body"><%= props.body || '' %></p>
+                </div>
+              </section>
+            <% } %>
+          <% }) %>
+        </div>
+      </section>
+    <% } %>
+
+    <section class="timeline-section" id="timeline">
+      <div class="section-heading">
+        <p class="eyebrow"><%= timelineIntro.eyebrow || 'Works Timeline' %></p>
+        <h2><%= timelineIntro.title || '沿一条线放入喜欢的图片' %></h2>
+        <p><%= timelineIntro.description || '把阶段、图片和想说的话排成一条清晰的作品轴，按自己的节奏继续往前走。' %></p>
+      </div>
+      <div class="timeline">
+        <% timelineItems.forEach((item, index) => { %>
+          <article class="timeline-card">
+            <% const imagePositionX = Number.isFinite(Number(item.imagePositionX)) ? Number(item.imagePositionX) : 50; %>
+            <% const imagePositionY = Number.isFinite(Number(item.imagePositionY)) ? Number(item.imagePositionY) : 50; %>
+            <div class="timeline-meta">
+              <span><%= item.label %></span>
+              <span><%= String(index + 1).padStart(2, '0') %></span>
+            </div>
+            <h3><%= item.title %></h3>
+            <p><%= item.text %></p>
+            <div class="image-box">
+              <% if (item.image) { %>
+              <button
+                class="timeline-image-button"
+                type="button"
+                data-full-image="<%- url_for(item.image) %>"
+                data-full-title="<%= item.title %>"
+                aria-label="双击查看 <%= item.title %> 全图"
+              >
+                <img
+                  src="<%- url_for(item.image) %>"
+                  alt="<%= item.title %>"
+                  loading="lazy"
+                  style="object-position: <%= imagePositionX %>% <%= imagePositionY %>%"
+                >
+                <span class="image-hint">双击查看全图</span>
+              </button>
+              <% } else { %>
+              <div class="placeholder">
+                <strong>等待上传图片</strong>
+                <span><%= item.note || '建议使用横向作品图或角色图。' %></span>
+              </div>
+              <% } %>
+            </div>
+            <% if (item.caption) { %>
+              <p class="timeline-caption"><%= item.caption %></p>
+            <% } %>
+          </article>
+        <% }) %>
+      </div>
+    </section>
+
+    <section class="blog-section" id="blog">
+      <div class="section-heading">
+        <p class="eyebrow">Blog</p>
+        <h2>博客入口</h2>
+        <p>首页只展示最近几篇，完整文章请走总目录。新增文章依旧可以通过本地页面直接写入 `source/_posts/`。</p>
+      </div>
+
+      <% if (featuredPost) { %>
+        <div class="blog-featured">
+          <article class="blog-feature-card">
+            <p class="post-date"><%= date(featuredPost.date, 'YYYY-MM-DD') %></p>
+            <h3><a href="<%- url_for(featuredPost.path) %>"><%= featuredPost.title %></a></h3>
+            <p><%= (featuredPost.summary || (featuredPost.excerpt ? featuredPost.excerpt.replace(/<[^>]*>/g, '') : '') || '最近更新的文章会显示在这里。').slice(0, 180) %></p>
+            <div class="hero-actions">
+              <a class="button button-primary" href="<%- url_for(featuredPost.path) %>">阅读最新文章</a>
+              <a class="button button-secondary" href="<%- url_for('/blog/') %>">进入总目录</a>
+            </div>
+          </article>
+
+          <div class="blog-feature-rail">
+            <% secondaryPosts.forEach((post) => { %>
+              <article class="blog-rail-card">
+                <p class="post-date"><%= date(post.date, 'YYYY-MM-DD') %></p>
+                <h4><a href="<%- url_for(post.path) %>"><%= post.title %></a></h4>
+                <p><%= (post.summary || (post.excerpt ? post.excerpt.replace(/<[^>]*>/g, '') : '') || '这篇文章还没有摘要。').slice(0, 96) %></p>
+              </article>
+            <% }) %>
+            <article class="blog-rail-card blog-rail-card-cta">
+              <h4>继续写新文章</h4>
+              <p>如果你要新增一篇博客页面，可以直接走本地新增博客入口。</p>
+              <a class="text-button" href="<%- url_for('/blog-editor/') %>">打开新增博客页</a>
+            </article>
+          </div>
+        </div>
+      <% } %>
+    </section>
+  </div>
+</main>
+
+<div class="timeline-lightbox" id="timeline-lightbox" hidden>
+  <div class="timeline-lightbox-backdrop" data-lightbox-close></div>
+  <div class="timeline-lightbox-dialog" role="dialog" aria-modal="true" aria-labelledby="timeline-lightbox-title">
+    <button class="timeline-lightbox-close" id="timeline-lightbox-close" type="button" aria-label="关闭全图预览">关闭</button>
+    <p class="timeline-lightbox-title" id="timeline-lightbox-title"></p>
+    <img id="timeline-lightbox-image" alt="">
+  </div>
+</div>
+
+<script>
+  (() => {
+    const lightboxEl = document.getElementById("timeline-lightbox");
+    const imageEl = document.getElementById("timeline-lightbox-image");
+    const titleEl = document.getElementById("timeline-lightbox-title");
+    const closeBtn = document.getElementById("timeline-lightbox-close");
+    const triggers = document.querySelectorAll(".timeline-image-button");
+
+    if (!lightboxEl || !imageEl || !titleEl || !closeBtn || !triggers.length) {
+      return;
+    }
+
+    const openLightbox = (src, title) => {
+      imageEl.src = src;
+      imageEl.alt = title || "timeline full image";
+      titleEl.textContent = title || "";
+      lightboxEl.hidden = false;
+      document.body.classList.add("lightbox-open");
+    };
+
+    const closeLightbox = () => {
+      lightboxEl.hidden = true;
+      imageEl.src = "";
+      imageEl.alt = "";
+      titleEl.textContent = "";
+      document.body.classList.remove("lightbox-open");
+    };
+
+    triggers.forEach((trigger) => {
+      trigger.addEventListener("dblclick", () => {
+        openLightbox(trigger.dataset.fullImage || "", trigger.dataset.fullTitle || "");
+      });
+
+      trigger.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          openLightbox(trigger.dataset.fullImage || "", trigger.dataset.fullTitle || "");
+        }
+      });
+    });
+
+    lightboxEl.addEventListener("click", (event) => {
+      if (event.target === lightboxEl || event.target.hasAttribute("data-lightbox-close")) {
+        closeLightbox();
+      }
+    });
+
+    closeBtn.addEventListener("click", closeLightbox);
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && !lightboxEl.hidden) {
+        closeLightbox();
+      }
+    });
+  })();
+</script>

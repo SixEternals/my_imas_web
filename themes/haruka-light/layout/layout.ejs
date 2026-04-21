@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="<%= config.language || 'zh-CN' %>">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title><%= page.title ? page.title + ' | ' + config.title : config.title %></title>
+    <meta name="description" content="<%= page.description || config.description %>">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=IBM+Plex+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="<%- url_for('/css/style.css') %>">
+    <% if (page.layout === 'visual-editor') { %>
+      <link rel="stylesheet" href="https://unpkg.com/grapesjs/dist/css/grapes.min.css">
+    <% } %>
+  </head>
+  <body>
+    <%- body %>
+  </body>
+</html>

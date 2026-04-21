@@ -1,0 +1,665 @@
+<main class="page-shell page-shell-workbench">
+  <a class="back-link" href="<%- url_for('/') %>">返回首页</a>
+  <article class="page-card editor-card">
+    <div class="editor-head">
+      <div>
+        <p class="eyebrow">Local Upload Studio</p>
+        <h1><%= page.title %></h1>
+      </div>
+      <div class="editor-head-actions">
+        <a class="text-button" href="<%- url_for('/') %>" target="_blank" rel="noreferrer">打开首页预览</a>
+        <div class="editor-status" id="editor-status">等待本地上传服务</div>
+      </div>
+    </div>
+
+    <div class="page-content"><%- page.content %></div>
+
+    <section class="editor-grid">
+      <aside class="editor-sidebar">
+        <div class="editor-panel">
+          <h2>启动顺序</h2>
+          <ol class="editor-steps">
+            <li>在站点目录执行 <code>npm run timeline:studio</code></li>
+            <li>另开终端执行 <code>npm run server</code></li>
+            <li>回到本页后先改简介，再维护节点、文字和图片展示位置</li>
+          </ol>
+        </div>
+
+        <div class="editor-panel">
+          <div class="editor-panel-head">
+            <h2>时间线节点</h2>
+            <button class="text-button" id="add-slot" type="button">新增节点</button>
+          </div>
+          <div class="slot-summary" id="slot-summary">共 0 个节点</div>
+          <div class="slot-list" id="slot-list"></div>
+        </div>
+      </aside>
+
+      <section class="editor-main">
+        <section class="editor-panel">
+          <div class="editor-panel-head">
+            <div class="editor-panel-meta">
+              <h2>时间线简介</h2>
+              <span class="panel-state" id="intro-state">已保存</span>
+            </div>
+            <button class="text-button" id="save-intro" type="button">保存简介</button>
+          </div>
+          <form class="editor-form" id="intro-form">
+            <label>
+              <span>眉题</span>
+              <input id="intro-eyebrow" name="eyebrow" type="text" required>
+            </label>
+
+            <label>
+              <span>主标题</span>
+              <input id="intro-title" name="title" type="text" required>
+            </label>
+
+            <label>
+              <span>简介说明</span>
+              <textarea id="intro-description" name="description" rows="4" required></textarea>
+            </label>
+          </form>
+        </section>
+
+        <section class="editor-panel">
+          <div class="editor-panel-head">
+            <div class="editor-panel-meta">
+              <h2>当前节点</h2>
+              <span class="panel-state" id="slot-state">已保存</span>
+            </div>
+            <div class="inline-actions">
+              <button class="text-button" id="move-slot-up" type="button">上移</button>
+              <button class="text-button" id="move-slot-down" type="button">下移</button>
+              <button class="text-button danger-button" id="delete-slot" type="button">删除当前节点</button>
+            </div>
+          </div>
+
+          <form class="editor-form" id="timeline-form">
+            <input id="slot-id" name="id" type="hidden">
+            <input id="image-position-x" name="imagePositionX" type="hidden">
+            <input id="image-position-y" name="imagePositionY" type="hidden">
+
+            <label>
+              <span>阶段标签</span>
+              <input id="slot-label" name="label" type="text" required>
+            </label>
+
+            <label>
+              <span>标题</span>
+              <input id="slot-title" name="title" type="text" required>
+            </label>
+
+            <label>
+              <span>说明</span>
+              <textarea id="slot-text" name="text" rows="4" required></textarea>
+            </label>
+
+            <label>
+              <span>补充文字</span>
+              <textarea id="slot-caption" name="caption" rows="2"></textarea>
+            </label>
+
+            <label>
+              <span>空槽位提示</span>
+              <textarea id="slot-note" name="note" rows="2"></textarea>
+            </label>
+
+            <label class="file-field">
+              <span>图片文件</span>
+              <input id="slot-image" name="image" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
+            </label>
+
+            <div class="editor-preview editor-crop-preview" id="image-preview" tabindex="0" aria-label="拖动调整图片展示位置">
+              <img id="preview-image" alt="" hidden>
+              <span class="editor-preview-empty" id="preview-empty">选择图片后在这里预览；保存后会真正写回项目目录。</span>
+            </div>
+            <div class="crop-toolbar">
+              <span id="crop-position">展示位置：50% / 50%</span>
+              <button class="text-button" id="reset-image-position" type="button">重置居中</button>
+            </div>
+            <p class="field-help">拖动上面的预览图，决定首页固定展示框里显示图片的哪一部分。</p>
+
+            <label class="checkbox-line">
+              <input id="remove-image" name="removeImage" type="checkbox">
+              <span>删除当前图片，只保留文字</span>
+            </label>
+
+            <div class="editor-actions">
+              <button class="button button-primary" type="submit">保存当前节点</button>
+              <button class="button button-secondary" id="reload-timeline" type="button">重新读取 timeline.json</button>
+            </div>
+          </form>
+        </section>
+      </section>
+    </section>
+  </article>
+</main>
+
+<script>
+  (() => {
+    const apiBase = `${window.location.protocol}//${window.location.hostname}:4311`;
+    const statusEl = document.getElementById("editor-status");
+    const slotSummaryEl = document.getElementById("slot-summary");
+    const slotListEl = document.getElementById("slot-list");
+    const introFormEl = document.getElementById("intro-form");
+    const formEl = document.getElementById("timeline-form");
+    const previewEl = document.getElementById("image-preview");
+    const previewImageEl = document.getElementById("preview-image");
+    const previewEmptyEl = document.getElementById("preview-empty");
+    const reloadBtn = document.getElementById("reload-timeline");
+    const addSlotBtn = document.getElementById("add-slot");
+    const deleteSlotBtn = document.getElementById("delete-slot");
+    const moveUpBtn = document.getElementById("move-slot-up");
+    const moveDownBtn = document.getElementById("move-slot-down");
+    const saveIntroBtn = document.getElementById("save-intro");
+    const fileInput = document.getElementById("slot-image");
+    const removeImageInput = document.getElementById("remove-image");
+    const resetPositionBtn = document.getElementById("reset-image-position");
+    const cropPositionEl = document.getElementById("crop-position");
+    const introStateEl = document.getElementById("intro-state");
+    const slotStateEl = document.getElementById("slot-state");
+
+    let timeline = { intro: {}, items: [] };
+    let currentId = "";
+    let previewMetrics = { naturalWidth: 0, naturalHeight: 0 };
+    let dragState = null;
+    let previewLoadToken = 0;
+    let introDirty = false;
+    let slotDirty = false;
+
+    const field = (id) => document.getElementById(id);
+    const introField = (name) => document.getElementById(`intro-${name}`);
+    const currentItem = () => timeline.items.find((item) => item.id === currentId);
+    const currentIndex = () => timeline.items.findIndex((item) => item.id === currentId);
+    const clampPosition = (value) => {
+      const numeric = Number(value);
+      if (!Number.isFinite(numeric)) {
+        return 50;
+      }
+      return Math.min(100, Math.max(0, numeric));
+    };
+    const setPanelState = (target, dirty) => {
+      const el = target === "intro" ? introStateEl : slotStateEl;
+      if (!el) {
+        return;
+      }
+      el.textContent = dirty ? "未保存" : "已保存";
+      el.dataset.dirty = dirty ? "true" : "false";
+    };
+    const markIntroDirty = (dirty = true) => {
+      introDirty = dirty;
+      setPanelState("intro", dirty);
+    };
+    const markSlotDirty = (dirty = true) => {
+      slotDirty = dirty;
+      setPanelState("slot", dirty);
+    };
+    const hasUnsavedChanges = () => introDirty || slotDirty;
+    const confirmDiscard = (message) => {
+      if (!hasUnsavedChanges()) {
+        return true;
+      }
+      return window.confirm(message || "当前有未保存内容，确定继续吗？");
+    };
+
+    const resolvePreviewSrc = (src) => {
+      if (!src) return "";
+      if (src.startsWith("http://") || src.startsWith("https://") || src.startsWith("data:")) {
+        return src;
+      }
+      if (src.startsWith("/uploads/")) {
+        return `${apiBase}${src}`;
+      }
+      return src;
+    };
+
+    const setStatus = (text, kind) => {
+      statusEl.textContent = text;
+      statusEl.dataset.kind = kind || "idle";
+    };
+
+    const updatePreviewPosition = () => {
+      const x = clampPosition(field("image-position-x").value);
+      const y = clampPosition(field("image-position-y").value);
+      field("image-position-x").value = String(Math.round(x * 100) / 100);
+      field("image-position-y").value = String(Math.round(y * 100) / 100);
+      previewImageEl.style.objectPosition = `${x}% ${y}%`;
+      cropPositionEl.textContent = `展示位置：${Math.round(x)}% / ${Math.round(y)}%`;
+    };
+
+    const clearPreview = (fallback) => {
+      previewLoadToken += 1;
+      previewMetrics = { naturalWidth: 0, naturalHeight: 0 };
+      previewEl.dataset.dragEnabled = "false";
+      previewEl.dataset.dragging = "false";
+      previewImageEl.hidden = true;
+      previewImageEl.removeAttribute("src");
+      previewImageEl.alt = "";
+      previewEmptyEl.hidden = false;
+      previewEmptyEl.textContent = fallback;
+      updatePreviewPosition();
+    };
+
+    const renderPreview = (src, alt, fallback) => {
+      const resolvedSrc = resolvePreviewSrc(src);
+      if (resolvedSrc) {
+        previewEl.dataset.dragEnabled = "true";
+        previewEmptyEl.hidden = true;
+        previewImageEl.hidden = false;
+        previewImageEl.alt = alt || "timeline image";
+        previewImageEl.src = resolvedSrc;
+        updatePreviewPosition();
+        return;
+      }
+      clearPreview(fallback);
+    };
+
+    const renderPreviewFile = (file) => {
+      const token = ++previewLoadToken;
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (token !== previewLoadToken) {
+          return;
+        }
+        renderPreview(String(reader.result || ""), file.name, "预览失败");
+      };
+      reader.readAsDataURL(file);
+    };
+
+    const syncPreviewFromInputs = () => {
+      if (removeImageInput.checked) {
+        clearPreview("当前图片会在保存后移除。");
+        return;
+      }
+
+      const [file] = fileInput.files || [];
+      if (file) {
+        field("image-position-x").value = "50";
+        field("image-position-y").value = "50";
+        renderPreviewFile(file);
+        return;
+      }
+
+      const item = currentItem();
+      field("image-position-x").value = String(clampPosition(item ? item.imagePositionX : 50));
+      field("image-position-y").value = String(clampPosition(item ? item.imagePositionY : 50));
+      renderPreview(item && item.image ? item.image : "", item ? item.title : "", "当前槽位还没有图片。");
+    };
+
+    const fillIntro = (intro) => {
+      introField("eyebrow").value = intro.eyebrow || "";
+      introField("title").value = intro.title || "";
+      introField("description").value = intro.description || "";
+    };
+
+    const fillForm = (item) => {
+      if (!item) {
+        field("slot-id").value = "";
+        field("slot-label").value = "";
+        field("slot-title").value = "";
+        field("slot-text").value = "";
+        field("slot-caption").value = "";
+        field("slot-note").value = "";
+        field("image-position-x").value = "50";
+        field("image-position-y").value = "50";
+        fileInput.value = "";
+        removeImageInput.checked = false;
+        clearPreview("当前还没有可编辑的节点。");
+        deleteSlotBtn.disabled = true;
+        moveUpBtn.disabled = true;
+        moveDownBtn.disabled = true;
+        markSlotDirty(false);
+        return;
+      }
+
+      currentId = item.id;
+      const index = currentIndex();
+      field("slot-id").value = item.id;
+      field("slot-label").value = item.label || "";
+      field("slot-title").value = item.title || "";
+      field("slot-text").value = item.text || "";
+      field("slot-caption").value = item.caption || "";
+      field("slot-note").value = item.note || "";
+      field("image-position-x").value = String(clampPosition(item.imagePositionX));
+      field("image-position-y").value = String(clampPosition(item.imagePositionY));
+      fileInput.value = "";
+      removeImageInput.checked = false;
+      renderPreview(item.image || "", item.title, "当前槽位还没有图片。");
+      deleteSlotBtn.disabled = timeline.items.length <= 1;
+      moveUpBtn.disabled = index <= 0;
+      moveDownBtn.disabled = index === -1 || index >= timeline.items.length - 1;
+      markSlotDirty(false);
+    };
+
+    const renderSlots = () => {
+      slotListEl.innerHTML = "";
+      slotSummaryEl.textContent = `共 ${timeline.items.length} 个节点`;
+      timeline.items.forEach((item, index) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "slot-item";
+        if (item.id === currentId) {
+          button.dataset.active = "true";
+        }
+        button.innerHTML = `
+          <strong>${item.label}</strong>
+          <span>${item.title}</span>
+          <small>节点 ${index + 1} / ${timeline.items.length} · ${item.image ? "已有图片" : "空槽位"}</small>
+        `;
+        button.addEventListener("click", () => {
+          if (item.id !== currentId && !confirmDiscard("切换节点会丢失当前未保存内容，确定继续吗？")) {
+            return;
+          }
+          fillForm(item);
+          renderSlots();
+        });
+        slotListEl.appendChild(button);
+      });
+    };
+
+    const applyTimeline = (payload) => {
+      timeline = payload || { intro: {}, items: [] };
+      fillIntro(timeline.intro || {});
+      markIntroDirty(false);
+      if (!timeline.items.length) {
+        currentId = "";
+        fillForm(null);
+        renderSlots();
+        return;
+      }
+      if (!timeline.items.some((item) => item.id === currentId)) {
+        currentId = timeline.items[0].id;
+      }
+      fillForm(currentItem() || timeline.items[0]);
+      renderSlots();
+    };
+
+    const loadItems = async () => {
+      setStatus("正在连接本地上传服务…", "loading");
+      const response = await fetch(`${apiBase}/api/timeline`);
+      const payload = await response.json();
+      if (!response.ok || !payload.ok) {
+        throw new Error(payload.error || "加载失败");
+      }
+      applyTimeline(payload.timeline);
+      setStatus("已连接本地上传服务，可以直接维护简介、节点和图片", "ok");
+    };
+
+    previewImageEl.addEventListener("load", () => {
+      previewMetrics = {
+        naturalWidth: previewImageEl.naturalWidth,
+        naturalHeight: previewImageEl.naturalHeight
+      };
+    });
+
+    fileInput.addEventListener("change", () => {
+      syncPreviewFromInputs();
+      markSlotDirty(true);
+    });
+
+    removeImageInput.addEventListener("change", () => {
+      syncPreviewFromInputs();
+      markSlotDirty(true);
+    });
+
+    saveIntroBtn.addEventListener("click", async () => {
+      try {
+        setStatus("正在保存时间线简介…", "loading");
+        const response = await fetch(`${apiBase}/api/timeline/settings`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            eyebrow: introField("eyebrow").value.trim(),
+            title: introField("title").value.trim(),
+            description: introField("description").value.trim()
+          })
+        });
+        const payload = await response.json();
+        if (!response.ok || !payload.ok) {
+          throw new Error(payload.error || "保存失败");
+        }
+        await loadItems();
+        setStatus("时间线简介已保存到项目", "ok");
+        markIntroDirty(false);
+      } catch (error) {
+        setStatus(`简介保存失败：${error.message}`, "error");
+      }
+    });
+
+    addSlotBtn.addEventListener("click", async () => {
+      if (!confirmDiscard("新增节点前，当前未保存内容会丢失。确定继续吗？")) {
+        return;
+      }
+      try {
+        setStatus("正在新增时间线节点…", "loading");
+        const response = await fetch(`${apiBase}/api/timeline/add`, { method: "POST" });
+        const payload = await response.json();
+        if (!response.ok || !payload.ok) {
+          throw new Error(payload.error || "新增失败");
+        }
+        currentId = payload.item.id;
+        applyTimeline(payload.timeline);
+        setStatus("已新增一个时间线节点", "ok");
+        markSlotDirty(false);
+      } catch (error) {
+        setStatus(`新增节点失败：${error.message}`, "error");
+      }
+    });
+
+    const reorderCurrentSlot = async (direction) => {
+      const item = currentItem();
+      if (!item) {
+        return;
+      }
+      if (!confirmDiscard("调整顺序前，当前未保存内容会丢失。确定继续吗？")) {
+        return;
+      }
+      try {
+        setStatus(`正在${direction === "up" ? "上移" : "下移"}当前节点…`, "loading");
+        const response = await fetch(`${apiBase}/api/timeline/reorder`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: item.id, direction })
+        });
+        const payload = await response.json();
+        if (!response.ok || !payload.ok) {
+          throw new Error(payload.error || "排序失败");
+        }
+        currentId = item.id;
+        applyTimeline(payload.timeline);
+        setStatus("节点顺序已更新", "ok");
+      } catch (error) {
+        setStatus(`排序失败：${error.message}`, "error");
+      }
+    };
+
+    moveUpBtn.addEventListener("click", () => reorderCurrentSlot("up"));
+    moveDownBtn.addEventListener("click", () => reorderCurrentSlot("down"));
+
+    deleteSlotBtn.addEventListener("click", async () => {
+      const item = currentItem();
+      if (!item) {
+        return;
+      }
+      if (!confirmDiscard("删除节点前，当前未保存内容会丢失。确定继续吗？")) {
+        return;
+      }
+      const confirmed = window.confirm(`确定删除 ${item.label} 吗？对应图片文件也会一起删除。`);
+      if (!confirmed) {
+        return;
+      }
+      try {
+        setStatus("正在删除当前节点…", "loading");
+        const response = await fetch(`${apiBase}/api/timeline/delete`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: item.id })
+        });
+        const payload = await response.json();
+        if (!response.ok || !payload.ok) {
+          throw new Error(payload.error || "删除失败");
+        }
+        currentId = payload.timeline.items[0] ? payload.timeline.items[0].id : "";
+        applyTimeline(payload.timeline);
+        setStatus("当前节点已删除", "ok");
+      } catch (error) {
+        setStatus(`删除节点失败：${error.message}`, "error");
+      }
+    });
+
+    formEl.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const formData = new FormData();
+      formData.set("id", field("slot-id").value);
+      formData.set("label", field("slot-label").value.trim());
+      formData.set("title", field("slot-title").value.trim());
+      formData.set("text", field("slot-text").value.trim());
+      formData.set("caption", field("slot-caption").value.trim());
+      formData.set("note", field("slot-note").value.trim());
+      formData.set("imagePositionX", field("image-position-x").value);
+      formData.set("imagePositionY", field("image-position-y").value);
+      formData.set("removeImage", removeImageInput.checked ? "true" : "false");
+      if (fileInput.files[0] && !removeImageInput.checked) {
+        formData.set("image", fileInput.files[0]);
+      }
+
+      setStatus("正在把图片和节点数据写回项目目录…", "loading");
+      const response = await fetch(`${apiBase}/api/timeline/update`, {
+        method: "POST",
+        body: formData
+      });
+      const payload = await response.json();
+      if (!response.ok || !payload.ok) {
+        setStatus(`保存失败：${payload.error || "未知错误"}`, "error");
+        return;
+      }
+
+      currentId = payload.item.id;
+      applyTimeline(payload.timeline);
+      setStatus("节点保存完成，图片和 timeline.json 都已更新", "ok");
+      markSlotDirty(false);
+    });
+
+    reloadBtn.addEventListener("click", async () => {
+      if (!confirmDiscard("重新读取会覆盖当前未保存内容，确定继续吗？")) {
+        return;
+      }
+      try {
+        await loadItems();
+      } catch (error) {
+        setStatus(`重载失败：${error.message}`, "error");
+      }
+    });
+
+    introFormEl.addEventListener("submit", (event) => {
+      event.preventDefault();
+      saveIntroBtn.click();
+    });
+
+    introFormEl.addEventListener("input", () => {
+      markIntroDirty(true);
+    });
+
+    formEl.addEventListener("input", () => {
+      markSlotDirty(true);
+    });
+
+    resetPositionBtn.addEventListener("click", () => {
+      field("image-position-x").value = "50";
+      field("image-position-y").value = "50";
+      updatePreviewPosition();
+      markSlotDirty(true);
+    });
+
+    previewEl.addEventListener("pointerdown", (event) => {
+      if (previewImageEl.hidden || !previewMetrics.naturalWidth || !previewMetrics.naturalHeight) {
+        return;
+      }
+
+      const rect = previewEl.getBoundingClientRect();
+      if (!rect.width || !rect.height) {
+        return;
+      }
+
+      const imageAspect = previewMetrics.naturalWidth / previewMetrics.naturalHeight;
+      const boxAspect = rect.width / rect.height;
+      let scaledWidth = rect.width;
+      let scaledHeight = rect.height;
+
+      if (imageAspect > boxAspect) {
+        scaledHeight = rect.height;
+        scaledWidth = rect.height * imageAspect;
+      } else {
+        scaledWidth = rect.width;
+        scaledHeight = rect.width / imageAspect;
+      }
+
+      const overflowX = Math.max(0, scaledWidth - rect.width);
+      const overflowY = Math.max(0, scaledHeight - rect.height);
+      if (!overflowX && !overflowY) {
+        return;
+      }
+
+      dragState = {
+        pointerId: event.pointerId,
+        startClientX: event.clientX,
+        startClientY: event.clientY,
+        startX: clampPosition(field("image-position-x").value),
+        startY: clampPosition(field("image-position-y").value),
+        overflowX,
+        overflowY
+      };
+
+      previewEl.dataset.dragging = "true";
+      previewEl.setPointerCapture(event.pointerId);
+      event.preventDefault();
+    });
+
+    previewEl.addEventListener("pointermove", (event) => {
+      if (!dragState || event.pointerId !== dragState.pointerId) {
+        return;
+      }
+
+      const deltaX = event.clientX - dragState.startClientX;
+      const deltaY = event.clientY - dragState.startClientY;
+      const nextX = dragState.overflowX ? dragState.startX - (deltaX / dragState.overflowX) * 100 : 50;
+      const nextY = dragState.overflowY ? dragState.startY - (deltaY / dragState.overflowY) * 100 : 50;
+
+      field("image-position-x").value = String(clampPosition(nextX));
+      field("image-position-y").value = String(clampPosition(nextY));
+      updatePreviewPosition();
+      markSlotDirty(true);
+    });
+
+    const stopDragging = (event) => {
+      if (!dragState) {
+        return;
+      }
+      if (event.pointerId !== undefined && event.pointerId !== dragState.pointerId) {
+        return;
+      }
+      dragState = null;
+      previewEl.dataset.dragging = "false";
+    };
+
+    previewEl.addEventListener("pointerup", stopDragging);
+    previewEl.addEventListener("pointercancel", stopDragging);
+    previewEl.addEventListener("lostpointercapture", () => {
+      dragState = null;
+      previewEl.dataset.dragging = "false";
+    });
+
+    window.addEventListener("beforeunload", (event) => {
+      if (!hasUnsavedChanges()) {
+        return;
+      }
+      event.preventDefault();
+      event.returnValue = "";
+    });
+
+    loadItems().catch((error) => {
+      setStatus(`未连接到本地上传服务：${error.message}`, "error");
+    });
+  })();
+</script>

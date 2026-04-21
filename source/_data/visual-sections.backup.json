@@ -1,0 +1,41 @@
+{
+  "version": 2,
+  "pages": {
+    "home": {
+      "id": "home",
+      "label": "首页自由区块",
+      "path": "/",
+      "sections": [
+        {
+          "id": "section-001",
+          "type": "text",
+          "label": "默认文本区块",
+          "props": {
+            "kicker": "Visual Stage",
+            "title": "这里是 GrapesJS 驱动的自由区块区域",
+            "body": "这一块将来可以通过可视化编辑器继续拖拽、改布局、加元素，不再只依赖写死的模板结构。"
+          }
+        },
+        {
+          "id": "section-002",
+          "type": "button-row",
+          "label": "默认按钮条",
+          "props": {
+            "label": "继续查看时间轴",
+            "href": "#timeline"
+          }
+        }
+      ],
+      "updatedAt": "2026-04-01T18:44:59.772Z",
+      "history": []
+    },
+    "about": {
+      "id": "about",
+      "label": "关于页扩展区",
+      "path": "/about/",
+      "sections": [],
+      "updatedAt": "",
+      "history": []
+    }
+  }
+}
